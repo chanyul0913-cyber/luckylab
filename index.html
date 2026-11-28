@@ -3,8 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>로분소</title>
-<meta name="description" content="동행복권 로또 6/45 실제 당첨번호 전 회차를 분석해 통계·AI·사주 전략으로 번호를 뽑아 주는 로분소">
+<title>로분소 — 로또 6/45 데이터 분석소</title>
+<meta name="description" content="동행복권 로또 6/45 전 회차 당첨번호를 정직하게 분석합니다. 통계·AI 전략 번호 받기, 당첨 확인, 회차별 분석 리포트, 통계 대시보드, 백테스트 검증.">
+<link rel="canonical" href="https://chanyul0913-cyber.github.io/luckylab/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="로분소">
+<meta property="og:title" content="로분소 — 로또 6/45 데이터 분석소"><meta property="og:description" content="전 회차 당첨번호 분석 · 번호 받기 · 당첨 확인 · 회차별 리포트 · 통계 대시보드">
+<meta property="og:url" content="https://chanyul0913-cyber.github.io/luckylab/"><meta property="og:image" content="https://chanyul0913-cyber.github.io/luckylab/icon-512.png">
 <meta name="theme-color" content="#1e3a8a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -28,12 +32,13 @@
       <span><b>로분소</b><small>로또 6/45 데이터 분석소</small></span>
     </a>
     <nav aria-label="주요 메뉴">
-      <span class="go" aria-hidden="true">바로가기 ▾</span><a href="#pick"><span aria-hidden="true">🎯 </span>번호 뽑기</a><a href="#checkCard"><span aria-hidden="true">✅ </span>당첨 확인</a><a href="#sajuCard"><span aria-hidden="true">🔮 </span>유명인·내 사주</a><a href="#statsFold"><span aria-hidden="true">📊 </span>검정·백테스트</a>
+      <a href="#pick">번호 받기</a><a href="#checkCard">당첨 확인</a><a href="report/">회차 리포트</a><a href="stats.html">통계</a><a href="#statsFold">검증</a><a href="#sajuCard">재미로 보기</a>
     </nav>
   </div>
 </header>
 <main>
   <p class="meta" id="meta">데이터 불러오는 중…</p>
+  <ul class="facts" id="facts" aria-label="서비스 요약"></ul>
 
   <section class="card quick">
     <h2>무엇을 할까요?</h2>
@@ -128,14 +133,17 @@
       <dt>화면 위에 '🔄 새 버전이 나왔어요' 띠가 떠요.</dt>
       <dd>사이트가 고쳐졌거나 새 당첨번호가 들어왔다는 뜻입니다. 띠의 <b>[새로고침]</b>을 누르면 최신 화면으로 바뀝니다. 입력해 둔 사주와 내 목록은 그대로 남습니다. 지금 보던 번호를 먼저 복사하고 싶으면 ✕로 닫았다가 나중에 눌러도 됩니다.</dd>
       <dt>새 회차는 언제 반영되나요?</dt>
-      <dd>토요일 추첨(20:35) 뒤 밤 사이에 자동으로 반영됩니다. 늦어도 일요일 오전에는 반영됩니다. 토요일 저녁 8시 판매 마감부터 반영 전까지는 이번 회차를 살 수 없으므로, 번호 뽑기가 자동으로 <b>다음 회차</b> 기준으로 바뀌고 안내 문구가 뜹니다. 일요일 정오가 지나도 반영되지 않으면 맨 위에 '⏳ 반영이 늦어지고 있어요' 안내가 뜹니다.</dd>
+      <dd>토요일 추첨(20:35) 뒤 동행복권 발표를 20:45부터 10분마다 확인해 보통 밤 10시 전에 자동으로 반영됩니다. 늦어도 일요일 오전에는 반영됩니다. 토요일 저녁 8시 판매 마감부터 반영 전까지는 이번 회차를 살 수 없으므로, 번호 뽑기가 자동으로 <b>다음 회차</b> 기준으로 바뀌고 안내 문구가 뜹니다. 일요일 정오가 지나도 반영되지 않으면 맨 위에 '⏳ 반영이 늦어지고 있어요' 안내가 뜹니다.</dd>
       <dt>휴대폰 홈 화면에 앱처럼 추가할 수 있나요?</dt>
       <dd>됩니다. 브라우저 메뉴에서 '홈 화면 추가' 또는 '앱 설치'를 고르면 로분소 로고로 바로 열 수 있고, 한 번 열었던 화면은 인터넷이 잠깐 끊겨도 열립니다.</dd>
+      <dt>회차 리포트·통계 대시보드는 뭔가요?</dt>
+      <dd>맨 위 메뉴의 <b>'회차 리포트'</b>는 제1회부터 모든 추첨을 회차마다 한 장(당첨금·번호 특성·추첨 전 기록·딥러닝 예측 비교)으로 정리한 페이지이고, <b>'통계'</b>는 전 회차 통계를 그래프로 모은 페이지입니다. 둘 다 매주 자동으로 갱신됩니다.</dd>
       <dt>'📊 검정 · 백테스트'는 뭔가요?</dt>
       <dd>과거 당첨번호에 패턴이 있는지 검사한 결과와, 각 전략이 과거에 실제로 얼마나 맞혔는지(백테스트)·딥러닝의 지난 회차 예측 결과를 모아 둔 곳입니다. 평소엔 접혀 있고 결론 한 줄만 보이며, 누르면 그래프와 표가 펼쳐집니다. 지금까지 모든 검사에서 '무작위와 같음', 즉 특별한 패턴이 없다고 나왔습니다.</dd>
     </dl>
   </details>
 
+  <h2 class="zone">번호 받기 · 확인</h2>
   <section class="card" id="latest"></section>
 
   <section class="card" id="pick">
@@ -175,6 +183,49 @@
     <div id="ckOut"></div>
     <p class="note">테두리 = 맞은 번호, 흐린 공 = 안 맞은 번호. 결과는 참고용이며 실제 당첨 여부는 복권 용지나 동행복권에서 확인하세요. 뽑은 번호는 이 기기(브라우저)에만 저장되고 어디로도 보내지 않습니다.</p>
   </section>
+
+
+  <h2 class="zone">데이터 분석 <span>실제 기록 · 검정 · 백테스트</span></h2>
+  <section class="card grid2">
+    <div><h2>핫 번호</h2><p class="note">최근 50회 많이 나온 번호 (기대 6.7회)</p><div id="hot"></div></div>
+    <div><h2>장기 미출현</h2><p class="note">마지막 출현 후 지난 회차</p><div id="cold"></div></div>
+  </section>
+
+  <details class="card fold" id="statsFold">
+    <summary><b>📊 검정 · 백테스트</b> <span class="note">— 과거 번호에 패턴이 있나, 전략들이 실제로 맞췄나</span>
+      <span class="foldSum" id="foldSum">계산 중…</span><span class="more">눌러서 보기 ▾</span></summary>
+    <div class="sub">
+    <h2>추첨기는 공정한가 — 카이제곱 검정</h2>
+    <p class="note" id="chiTxt"></p>
+    <div class="chart" style="margin-top:12px">
+      <div class="bars" id="freqBars" role="img" aria-label="번호별 역대 출현 횟수 막대그래프"></div>
+      <div class="axis" id="freqAxis"></div>
+    </div>
+    <div class="legend"><span><i></i>역대 출현 횟수</span><span>점선 = 균일하다면 기대되는 횟수</span></div>
+    <details style="margin-top:10px"><summary>표로 보기</summary><table id="freqTable"></table></details>
+    </div>
+    <div class="sub">
+    <h2>구조 검정 — 과거 번호에 숨은 패턴이 있나</h2>
+    <table id="tests"></table>
+    <h2 style="margin-top:18px;font-size:15px">홀수 개수 분포</h2>
+    <div id="oddChart" role="img" aria-label="홀수 개수(0~6개)별 실제 회차 수와 무작위 이론값 비교 그래프"></div>
+    <div class="legend"><span><i></i>실제 회차 수</span><span><i class="t"></i>무작위 이론값</span></div>
+    </div>
+    <div class="sub">
+    <h2>백테스트 — 이 전략들이 실제로 맞췄나</h2>
+    <p class="note" id="btTxt"></p>
+    <p class="note" id="btProg"></p>
+    <table id="bt"></table>
+    <div id="dlEval"><p class="note" style="margin-top:12px">딥러닝 결과를 준비 중입니다.</p></div>
+    </div>
+  </details>
+  <section class="card linkcards">
+    <a href="report/"><b>회차별 분석 리포트</b><span>제1회부터 모든 추첨의 당첨금·번호 특성·추첨 전 기록</span></a>
+    <a href="stats.html"><b>통계 대시보드</b><span>번호별 출현, 연도별 판매액, 홀짝·합계 분포</span></a>
+    <a href="method.html"><b>분석 방법론</b><span>데이터 수집·검정·백테스트·딥러닝 계산 방식</span></a>
+  </section>
+
+  <h2 class="zone">재미로 보기 <span>사주 · 별자리 · 유명인 — 통계적 근거가 없는 오락 기능입니다</span></h2>
   <section class="card" id="sajuCard">
     <h2>내 정보 입력 <span class="tag">사주·별자리·점성술 전략용</span></h2>
     <p class="note">사주 오행형·별자리형·점성술형을 쓸 때만 필요합니다. 입력값은 이 브라우저에만 저장됩니다.</p>
@@ -214,41 +265,6 @@
     <div id="sajuOut"></div>
   </section>
 
-
-  <section class="card grid2">
-    <div><h2>핫 번호</h2><p class="note">최근 50회 많이 나온 번호 (기대 6.7회)</p><div id="hot"></div></div>
-    <div><h2>장기 미출현</h2><p class="note">마지막 출현 후 지난 회차</p><div id="cold"></div></div>
-  </section>
-
-  <details class="card fold" id="statsFold">
-    <summary><b>📊 검정 · 백테스트</b> <span class="note">— 과거 번호에 패턴이 있나, 전략들이 실제로 맞췄나</span>
-      <span class="foldSum" id="foldSum">계산 중…</span><span class="more">눌러서 보기 ▾</span></summary>
-    <div class="sub">
-    <h2>추첨기는 공정한가 — 카이제곱 검정</h2>
-    <p class="note" id="chiTxt"></p>
-    <div class="chart" style="margin-top:12px">
-      <div class="bars" id="freqBars" role="img" aria-label="번호별 역대 출현 횟수 막대그래프"></div>
-      <div class="axis" id="freqAxis"></div>
-    </div>
-    <div class="legend"><span><i></i>역대 출현 횟수</span><span>점선 = 균일하다면 기대되는 횟수</span></div>
-    <details style="margin-top:10px"><summary>표로 보기</summary><table id="freqTable"></table></details>
-    </div>
-    <div class="sub">
-    <h2>구조 검정 — 과거 번호에 숨은 패턴이 있나</h2>
-    <table id="tests"></table>
-    <h2 style="margin-top:18px;font-size:15px">홀수 개수 분포</h2>
-    <div id="oddChart" role="img" aria-label="홀수 개수(0~6개)별 실제 회차 수와 무작위 이론값 비교 그래프"></div>
-    <div class="legend"><span><i></i>실제 회차 수</span><span><i class="t"></i>무작위 이론값</span></div>
-    </div>
-    <div class="sub">
-    <h2>백테스트 — 이 전략들이 실제로 맞췄나</h2>
-    <p class="note" id="btTxt"></p>
-    <p class="note" id="btProg"></p>
-    <table id="bt"></table>
-    <div id="dlEval"><p class="note" style="margin-top:12px">딥러닝 결과를 준비 중입니다.</p></div>
-    </div>
-  </details>
-
   <section class="card">
     <h2>정직한 한계</h2>
     <p class="note" style="color:var(--ink2)">추첨은 매 회차 독립입니다. 위 '검정 · 백테스트'에서 보듯 과거 번호는 무작위와 구별되지 않고, 백테스트에서도 어떤 전략도 무작위보다 낫지 않았습니다.
@@ -259,9 +275,10 @@
   <div class="cols">
     <div><h4>이용 안내</h4><p>로또는 매 회차 독립된 무작위 추첨입니다. 이 사이트의 어떤 전략도 1등 확률(8,145,060분의 1)을 높이지 않으며, 재미와 참고용입니다.</p></div>
     <div><h4>데이터 출처</h4><p>당첨번호·당첨금: <a href="https://www.dhlottery.co.kr/" rel="noopener" target="_blank">동행복권</a> 공식 발표<br>세계 부자 순위: 포브스<br><span id="footData"></span></p></div>
-    <div><h4>개인정보</h4><p>입력한 사주·내 목록은 이 기기의 브라우저에만 저장되며 어디로도 전송되지 않습니다.</p></div>
+    <div><h4>개인정보</h4><p>입력한 사주·뽑은 번호는 이 기기의 브라우저에만 저장되며 어디로도 전송되지 않습니다.</p></div>
   </div>
-  <p class="copy">© 2026 로분소 · 동행복권과 무관한 개인 분석 사이트입니다.</p>
+  <p class="links"><a href="about.html">서비스 소개</a><a href="method.html">분석 방법론</a><a href="report/">회차 리포트</a><a href="stats.html">통계 대시보드</a><a href="terms.html">이용약관</a><a href="privacy.html"><b>개인정보처리방침</b></a></p>
+  <p class="copy">© 2026 로분소 · 동행복권과 무관한 독립 데이터 분석 서비스입니다.</p>
 </footer>
 <div id="tip"></div>
 <dialog id="pics" aria-label="그림으로 보는 사용법">

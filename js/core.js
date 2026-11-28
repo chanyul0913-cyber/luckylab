@@ -42,6 +42,7 @@ const NEXT = LAST.no + (SALE_CLOSED ? 2 : 1), NEXT_DAYS = SALE_CLOSED ? 14 : 7;
 $("target").textContent = `제${NEXT}회 대상`;
 if (SALE_CLOSED) { $("closedNote").hidden = false; $("closedNote").innerHTML = `⏰ 제${LAST.no + 1}회는 <b>판매가 마감</b>됐어요(토요일 저녁 8시). 지금 뽑는 번호는 <b>다음 회차(제${NEXT}회)</b> 기준입니다. 제${LAST.no + 1}회 당첨번호는 늦어도 일요일 오전에 자동 반영됩니다.`; }
 $("footData").textContent = `마지막 반영: 제${LAST.no}회 (${fmtDate(LAST.ymd)})`;
+$("facts").innerHTML = [`전 회차 <b>${N.toLocaleString()}회</b> 분석`, "매주 토요일 <b>자동 갱신</b>", `<b>${(N - 100).toLocaleString()}회</b> 백테스트 검증`, "개인정보 <b>서버 전송 없음</b>"].map(t => `<li>${t}</li>`).join("");
 // 메뉴에서 '검정·백테스트'를 누르면 접힌 카드를 펼쳐서 보여 줌
 document.querySelector('.top nav a[href="#statsFold"]').addEventListener("click", () => { $("statsFold").open = true; });
 const drawDateTxt = (() => { const d = new Date(+LAST.ymd.slice(0, 4), +LAST.ymd.slice(4, 6) - 1, +LAST.ymd.slice(6) + NEXT_DAYS);
@@ -49,7 +50,8 @@ const drawDateTxt = (() => { const d = new Date(+LAST.ymd.slice(0, 4), +LAST.ymd
 $("latest").innerHTML = `<h2>지난 회차 실제 당첨번호 — 제${LAST.no}회 <span class="tag">${fmtDate(LAST.ymd)} 추첨 완료</span></h2>
   <p class="warn">⚠️ 이미 끝난 추첨의 결과입니다. <b>추천 번호가 아닙니다.</b> 추천 번호는 아래 '번호 뽑기'에서 버튼을 눌러야 나옵니다.</p>
   <div class="balls" style="margin:10px 0">${LAST.n.map(ball).join("")}<span class="plus">+</span>${ball(LAST.b)}</div>
-  <p class="note">${!LAST.sales && !LAST.w1 ? "1등 당첨금 집계 중 (발표되면 자동 반영)" : LAST.w1 ? `1등 ${LAST.w1}명 · 1인당 ${won(LAST.a1)}` : "1등 당첨자 없음"} · ${SALE_CLOSED ? `제${LAST.no + 1}회 판매 마감 · ` : ""}다음 추첨은 제${NEXT}회 (${drawDateTxt})</p>`;
+  <p class="note">${!LAST.sales && !LAST.w1 ? "1등 당첨금 집계 중 (발표되면 자동 반영)" : LAST.w1 ? `1등 ${LAST.w1}명 · 1인당 ${won(LAST.a1)}` : "1등 당첨자 없음"} · ${SALE_CLOSED ? `제${LAST.no + 1}회 판매 마감 · ` : ""}다음 추첨은 제${NEXT}회 (${drawDateTxt})</p>
+  <p class="note"><a href="report/${LAST.no}.html">제${LAST.no}회 분석 리포트 보기 →</a></p>`;
 // 자동 갱신이 멈췄을 때 알림: 다음 추첨 다음 날(일요일) 정오(한국 시각)가 지나도 새 회차가 없으면 경고 (03:00 UTC = 12:00 KST)
 const DATA_STALE = Date.now() > Date.UTC(+LAST.ymd.slice(0, 4), +LAST.ymd.slice(4, 6) - 1, +LAST.ymd.slice(6) + 8, 3, 0);
 if (DATA_STALE) $("latest").insertAdjacentHTML("beforeend", `<p class="warn">⏳ 제${LAST.no + 1}회 당첨번호 반영이 늦어지고 있어요. 동행복권 발표를 자동으로 받아 오는 중 문제가 생겼을 수 있습니다. 위 번호는 제${LAST.no}회 결과이며, 통계·추천도 제${LAST.no}회까지 기준입니다.</p>`);

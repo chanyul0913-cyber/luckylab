@@ -1,6 +1,6 @@
 // 로분소 서비스 워커: 홈 화면 추가(PWA)와 오프라인에서 마지막 화면 열기 지원
 // 매주 바뀌는 회차 데이터는 '네트워크 우선'(실패 시 캐시), CDN 라이브러리·글꼴·아이콘은 '캐시 우선'
-const VER = "robunso-3"; // 화면 파일 구조를 바꿨으면 이 버전을 1 올려 옛 캐시를 비운다
+const VER = "robunso-4"; // 화면 파일 구조를 바꿨으면 이 버전을 1 올려 옛 캐시를 비운다
 // version.json은 넣지 않음: 5분마다 새 버전을 서버에 직접 물어보는 용도라 저장할 필요가 없음
 const CORE = ["./", "index.html", "style.css", "js/core.js", "js/fortune.js", "js/strategies.js", "js/backtest.js", "js/selftest.js", "data.js", "dl.js", "rich.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
@@ -18,7 +18,9 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   // 화면 이동(주소창 접근 등): 네트워크 우선 — 새 회차·새 화면이 바로 보이게, 실패 시 마지막 화면
   if (e.request.mode === "navigate") {
-    e.respondWith(fetch(e.request).then(r => save("./", r)).catch(() => caches.match("./")));
+    // 페이지마다 자기 주소로 저장 (전엔 모두 "./"로 저장해 리포트 페이지가 첫 화면 자리를 덮어쓸 수 있었음)
+    const key = url.origin + url.pathname;
+    e.respondWith(fetch(e.request).then(r => save(key, r)).catch(() => caches.match(key).then(h => h || caches.match("./"))));
     return;
   }
   const isCore = url.origin === location.origin && CORE.some(p => p !== "./" && url.pathname.endsWith("/" + p));

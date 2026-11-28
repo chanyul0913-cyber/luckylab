@@ -69,7 +69,9 @@ jobs:
       - name: 사이트 파일 모으기
         if: steps.chk.outputs.go == 'true'
         run: |
-          mkdir _site && cp -r index.html style.css js data.js dl.js rich.js sw.js manifest.webmanifest icon-192.png icon-512.png sitemap.xml dlhist.json _site/
+          mkdir _site && cp -r index.html style.css js data.js dl.js rich.js sw.js manifest.webmanifest icon-192.png icon-512.png dlhist.json _site/
+          # 회차별 리포트·통계 대시보드·소개·방법론·약관·개인정보·sitemap.xml 생성 (저장소엔 안 올림)
+          python make_pages.py _site ${{ github.run_id }}
           # 브라우저가 예전 데이터 파일을 캐시해 새 페이지와 섞이지 않도록, 배포마다 주소에 버전을 붙임
           # (데이터 3개 + 화면 코드 js/*.js + style.css. 바깥 주소(https://…)는 ':'가 있어 안 걸림)
           sed -i -E 's#(src|href)="([a-z/]+)\.(js|css)"#\1="\2.\3?v=${{ github.run_id }}"#g' _site/index.html

@@ -1,0 +1,519 @@
+"""로분소 부가 페이지 생성기 — 배포 때 GitHub Actions가 실행 (python make_pages.py _site 실행번호)
+
+만드는 것 (모두 자동 생성, 저장소에 커밋하지 않음 — .gitignore):
+  report/회차.html   회차별 분석 리포트 (1회~최신, 당첨번호·당첨금·번호 특성·추첨 전 상태·딥러닝 예측 비교)
+  report/index.html  리포트 목록
+  stats.html         통계 대시보드
+  about.html · method.html · terms.html · privacy.html   서비스 소개·분석 방법론·이용약관·개인정보처리방침
+  sitemap.xml        검색엔진 제출용 (위 페이지 전부)
+입력: lotto645.csv, dlhist.json(없으면 딥러닝 비교만 생략)
+내 PC에서 미리 보기: python -I -X utf8 make_pages.py .   → http://localhost:8790/report/
+"""
+import csv
+import html
+import json
+import os
+import sys
+from collections import Counter
+from math import comb
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else "."
+VER = sys.argv[2] if len(sys.argv) > 2 else ""
+SITE = "https://chanyul0913-cyber.github.io/luckylab/"
+REPO = "https://github.com/chanyul0913-cyber/luckylab"
+TODAY_RULES = "2026년 11월 29일"   # 약관·개인정보처리방침 시행일 (내용을 바꾸면 날짜도 바꿈)
+PRETENDARD = ('<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/'
+              'pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" '
+              'crossorigin="anonymous" referrerpolicy="no-referrer">')
+ODDS = "8,145,060분의 1"
+
+# ---------- 데이터 ----------
+D = []
+with open("lotto645.csv", encoding="utf-8") as f:
+    for r in csv.DictReader(f):
+        v = list(r.values())
+        D.append({"no": int(v[0]), "ymd": v[1], "n": sorted(int(x) for x in v[2:8]), "b": int(v[8]),
+                  "w": [int(v[9]), int(v[11]), int(v[13]), int(v[15]), int(v[17])],
+                  "a": [int(v[10]), int(v[12]), int(v[14]), int(v[16]), int(v[18])],
+                  "tot": int(v[19]), "sales": int(v[20])})
+assert all(d["no"] == i + 1 for i, d in enumerate(D)), "회차가 빠짐없이 이어져야 함"
+N = len(D)
+LAST = D[-1]
+try:
+    DLH = json.load(open("dlhist.json", encoding="utf-8"))
+    if DLH.get("from") != 101 or len(DLH["p"]) != DLH["last"] - 100: DLH = None
+except (OSError, ValueError):
+    DLH = None
+
+
+def esc(s): return html.escape(str(s))
+def date(ymd): return f"{ymd[:4]}.{ymd[4:6]}.{ymd[6:]}"
+def kdate(ymd): return f"{int(ymd[:4])}년 {int(ymd[4:6])}월 {int(ymd[6:])}일"
+def cls(k): return "b1" if k <= 10 else "b2" if k <= 20 else "b3" if k <= 30 else "b4" if k <= 40 else "b5"
+def ball(k, extra=""): return f'<span class="ball {cls(k)}{extra}">{k}</span>'
+def balls(d, sm=False):
+    return (f'<div class="balls{" sm" if sm else ""}">' + "".join(ball(k) for k in d["n"])
+            + f'<span class="plus">+</span>{ball(d["b"])}</div>')
+
+
+def won(x):
+    if x >= 10**8:
+        e, m = divmod(x, 10**8); m //= 10**4
+        return f"{e:,}억" + (f" {m:,}만" if m else "") + " 원"
+    if x >= 10**4: return f"{x // 10**4:,}만" + (f" {x % 10**4:,}" if x % 10**4 else "") + " 원"
+    return f"{x:,}원"
+
+
+# ---------- 공통 틀 ----------
+def page(path, title, desc, body, extra_head=""):
+    depth = path.count("/")
+    R = "../" * depth
+    home = R or "./"
+    v = f"?v={VER}" if VER else ""
+    nav = [(f"{home}#pick", "번호 받기"), (f"{home}#checkCard", "당첨 확인"), (f"{R}report/", "회차 리포트"),
+           (f"{R}stats.html", "통계"), (f"{R}method.html", "분석 방법론")]
+    navh = "".join(f'<a href="{h}">{t}</a>' for h, t in nav)
+    canon = SITE + ("" if path == "index.html" else path.replace("index.html", ""))
+    doc = f"""<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)} | 로분소</title>
+<meta name="description" content="{esc(desc)}">
+<meta name="theme-color" content="#1e3a8a">
+<link rel="canonical" href="{canon}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="로분소">
+<meta property="og:title" content="{esc(title)} | 로분소"><meta property="og:description" content="{esc(desc)}">
+<meta property="og:url" content="{canon}"><meta property="og:image" content="{SITE}icon-512.png">
+<link rel="icon" type="image/png" href="{R}icon-192.png">
+{PRETENDARD}
+<link rel="stylesheet" href="{R}style.css{v}">
+{extra_head}</head>
+<body class="sub">
+<header class="top">
+  <div class="in">
+    <a class="brand" href="{home}" aria-label="로분소 처음으로">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="14" cy="18" r="12" fill="#d4a017"/><circle cx="24" cy="18" r="11" fill="#d9453b" stroke="#1e3a8a" stroke-width="2"/><circle cx="10.5" cy="13.5" r="3.5" fill="#fff" opacity=".5"/><text x="24" y="22.5" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="sans-serif">45</text></svg>
+      <span><b>로분소</b><small>로또 6/45 데이터 분석소</small></span>
+    </a>
+    <nav aria-label="주요 메뉴">{navh}</nav>
+  </div>
+</header>
+<main>
+{body}
+</main>
+{footer(R)}
+</body>
+</html>
+"""
+    full = os.path.join(OUT, path)
+    os.makedirs(os.path.dirname(full) or ".", exist_ok=True)
+    with open(full, "w", encoding="utf-8", newline="\n") as f:
+        f.write(doc)
+
+
+def footer(R):
+    home = R or "./"
+    return f"""<footer class="foot">
+  <div class="cols">
+    <div><h4>이용 안내</h4><p>로또는 매 회차 독립된 무작위 추첨입니다. 이 사이트의 어떤 전략도 1등 확률({ODDS})을 높이지 않으며, 재미와 참고용입니다.</p></div>
+    <div><h4>데이터 출처</h4><p>당첨번호·당첨금: <a href="https://www.dhlottery.co.kr/" rel="noopener" target="_blank">동행복권</a> 공식 발표<br>마지막 반영: 제{LAST["no"]}회 ({date(LAST["ymd"])})</p></div>
+    <div><h4>개인정보</h4><p>입력한 사주·뽑은 번호는 이 기기의 브라우저에만 저장되며 어디로도 전송되지 않습니다.</p></div>
+  </div>
+  <p class="links"><a href="{home}">처음으로</a><a href="{R}about.html">서비스 소개</a><a href="{R}method.html">분석 방법론</a><a href="{R}report/">회차 리포트</a><a href="{R}stats.html">통계 대시보드</a><a href="{R}terms.html">이용약관</a><a href="{R}privacy.html"><b>개인정보처리방침</b></a></p>
+  <p class="copy">© 2026 로분소 · 동행복권과 무관한 독립 데이터 분석 서비스입니다.</p>
+</footer>"""
+
+
+HONEST = (f'<p class="warn">이 리포트는 이미 끝난 추첨의 기록과 통계입니다. 로또는 매 회차 독립된 무작위 추첨이라 '
+          f'과거 기록으로 다음 번호를 맞힐 수 없고, 1등 확률은 어떤 방법으로든 {ODDS}입니다.</p>')
+
+
+# ---------- 회차별 리포트 ----------
+def bitmask(n): return sum(1 << k for k in n)
+
+
+def pop(x): return bin(x).count("1")
+
+
+def reports():
+    freq = [0] * 46            # 그 회차 '전'까지 역대 출현 수
+    lastseen = [0] * 46        # 마지막 출현 회차 (0 = 아직 없음)
+    masks, sums = [], []
+    for i, d in enumerate(D):
+        n, no = d["n"], d["no"]
+        prev = D[i - 1] if i else None
+        recent = Counter(k for x in D[max(0, i - 50):i] for k in x["n"])
+        s = sum(n)
+        sums.append(s)
+        below = sum(1 for x in sums if x < s) / len(sums) * 100
+        odd = sum(k % 2 for k in n)
+        high = sum(k >= 23 for k in n)
+        zones = [sum(lo <= k <= lo + 9 for k in n) for lo in (1, 11, 21, 31, 41)]
+        cons = sum(1 for a, b in zip(n, n[1:]) if b - a == 1)
+        carry = len(set(n) & set(prev["n"])) if prev else 0
+        m = bitmask(n)
+        best, bestno = 0, None
+        for j, pm in enumerate(masks):
+            c = pop(m & pm)
+            if c >= best: best, bestno = c, j + 1    # 같은 개수면 가장 최근 회차
+        masks.append(m)
+
+        # 1) 당첨 요약
+        w, a = d["w"], d["a"]
+        if not d["sales"] and not w[0]:
+            kpi = '<p class="note">당첨금 집계 전입니다. 동행복권 발표 뒤 자동으로 채워집니다.</p>'
+            prize = ""
+        else:
+            kpi = f"""<div class="kpis">
+  <div><small>1등 당첨자</small><b>{w[0]:,}명</b></div>
+  <div><small>1등 1인당</small><b>{won(a[0]) if w[0] else "당첨자 없음"}</b></div>
+  <div><small>총 판매액</small><b>{won(d["sales"]) if d["sales"] else "기록 없음"}</b></div>
+  <div><small>총 당첨자</small><b>{d["tot"]:,}명</b></div>
+</div>"""
+            rows = "".join(f"<tr><td>{r}등</td><td>{cond}</td><td>{w[r - 1]:,}명</td><td>{won(a[r - 1]) if w[r - 1] else '-'}</td></tr>"
+                           for r, cond in [(1, "6개 일치"), (2, "5개 + 보너스"), (3, "5개 일치"), (4, "4개 일치"), (5, "3개 일치")])
+            prize = f'<h3>등수별 당첨 결과</h3><table class="rep"><tr><th>등수</th><th>조건</th><th>당첨자</th><th>1인당 당첨금</th></tr>{rows}</table>'
+
+        # 2) 번호 특성
+        trait = f"""<table class="rep">
+<tr><th>항목</th><th>이번 회차</th><th>설명</th></tr>
+<tr><td>번호 합계</td><td>{s}</td><td>1회~이번 회차의 {below:.0f}%가 이보다 작음 (평균 138 안팎)</td></tr>
+<tr><td>홀수 : 짝수</td><td>{odd} : {6 - odd}</td><td>3:3이 가장 흔함 (약 33%)</td></tr>
+<tr><td>낮은 수(1~22) : 높은 수(23~45)</td><td>{6 - high} : {high}</td><td></td></tr>
+<tr><td>구간 분포</td><td>{" · ".join(map(str, zones))}</td><td>1~10 · 11~20 · 21~30 · 31~40 · 41~45</td></tr>
+<tr><td>연속 번호 쌍</td><td>{cons}쌍</td><td>약 절반의 회차에 1쌍 이상 나옴</td></tr>
+<tr><td>직전 회차와 겹친 번호(이월수)</td><td>{carry}개</td><td>{"첫 회차" if not prev else f"제{prev['no']}회 기준"}</td></tr>
+<tr><td>과거 회차와 가장 많이 겹침</td><td>{best}개</td><td>{f'<a href="{bestno}.html">제{bestno}회</a>' if bestno else "첫 회차"}</td></tr>
+</table>"""
+
+        # 3) 당첨번호의 추첨 전 상태 (그 회차 전 데이터만 사용)
+        if i:
+            st_rows = []
+            for k in n:
+                g = f"{no - lastseen[k]}회 만" if lastseen[k] else "처음 출현"
+                st_rows.append(f"<tr><td>{ball(k)}</td><td>{freq[k]}회</td><td>{recent[k]}회</td><td>{g}</td></tr>")
+            exp = min(i, 50) * 6 / 45
+            state = (f'<h3>당첨번호는 추첨 전에 어떤 상태였나</h3><p class="note">제{no}회 추첨 <b>이전</b> 기록만으로 본 상태입니다. '
+                     f'최근 {min(i, 50)}회 기대 출현 수는 {exp:.1f}회입니다.</p>'
+                     f'<table class="rep"><tr><th>번호</th><th>역대 출현</th><th>최근 {min(i, 50)}회</th><th>직전 출현 후</th></tr>{"".join(st_rows)}</table>')
+        else:
+            state = ""
+
+        # 4) 딥러닝 예측 비교 (50회마다 다시 학습한 모델이 그 회차 전에 낸 예측)
+        dl = ""
+        if DLH and 101 <= no <= DLH["last"]:
+            p = DLH["p"][no - 101]
+            order = sorted(range(1, 46), key=lambda k: -p[k - 1])
+            rank = {k: order.index(k) + 1 for k in range(1, 46)}
+            top6 = sorted(order[:6])
+            hit = len(set(top6) & set(n))
+            dl = (f'<h3>딥러닝 예측과 비교</h3><p class="note">LSTM 모델이 제{no}회 추첨 <b>전에</b> 낸 번호별 출현 확률 순위입니다 '
+                  f'(1위 = 가장 높게 본 번호, 45위 = 가장 낮게 본 번호). 무작위라면 상위 6개 중 평균 0.8개가 맞습니다.</p>'
+                  f'<div class="balls sm">' + "".join(ball(k, " hitball" if k in n else " miss") for k in top6) + '</div>'
+                  f'<p class="note">예측 상위 6개 중 <b>{hit}개</b> 일치 · 당첨번호의 예측 순위: '
+                  + ", ".join(f"{k}번 {rank[k]}위" for k in n) + "</p>")
+
+        nav = '<p class="pn">' + (f'<a href="{no - 1}.html">← 제{no - 1}회</a>' if i else "<span></span>") \
+            + '<a href="./">리포트 목록</a>' + (f'<a href="{no + 1}.html">제{no + 1}회 →</a>' if no < N else "<span></span>") + "</p>"
+        body = f"""<p class="crumbs"><a href="../">처음</a> › <a href="./">회차 리포트</a> › 제{no}회</p>
+<section class="card">
+  <h1>제{no}회 로또 6/45 분석 리포트</h1>
+  <p class="note">{kdate(d["ymd"])} 추첨 · 동행복권 공식 발표 기준</p>
+  <div style="margin:14px 0">{balls(d)}</div>
+  {kpi}
+  {HONEST}
+</section>
+<section class="card">{prize}
+  <h3>번호 특성</h3>{trait}
+  {state}
+  {dl}
+</section>
+<section class="card cta">
+  <p>제{N + 1}회 번호가 필요하신가요? 통계·AI 등 전략 14가지와 과거 성적표는 첫 화면에서 볼 수 있습니다.</p>
+  <p class="row"><a class="btn primary" href="../#pick">번호 받으러 가기</a><a class="btn" href="../#checkCard">내 번호 당첨 확인</a></p>
+</section>
+{nav}"""
+        page(f"report/{no}.html", f"제{no}회 로또 당첨번호 분석 ({date(d['ymd'])})",
+             f"로또 6/45 제{no}회({date(d['ymd'])}) 당첨번호 {', '.join(map(str, n))} + 보너스 {d['b']}. 등수별 당첨금, 번호 특성, 추첨 전 출현 기록, 딥러닝 예측 비교.",
+             body)
+        for k in n:
+            freq[k] += 1
+            lastseen[k] = no
+
+
+def report_index():
+    recent = "".join(f'<li><a href="{d["no"]}.html"><b>제{d["no"]}회</b> <small>{date(d["ymd"])}</small></a>{balls(d, True)}</li>'
+                     for d in reversed(D[-12:]))
+    years = {}
+    for d in D: years.setdefault(d["ymd"][:4], []).append(d["no"])
+    ylist = "".join(f'<h3>{y}년 <small>({len(v)}회)</small></h3><p class="yrlinks">' + "".join(f'<a href="{no}.html">{no}</a>' for no in reversed(v)) + "</p>"
+                    for y, v in sorted(years.items(), reverse=True))
+    body = f"""<p class="crumbs"><a href="../">처음</a> › 회차 리포트</p>
+<section class="card">
+  <h1>회차별 분석 리포트</h1>
+  <p class="note">제1회부터 제{N}회까지 모든 추첨의 당첨번호·당첨금·번호 특성·추첨 전 기록을 회차마다 한 장으로 정리했습니다. 매주 토요일 추첨 뒤 자동으로 추가됩니다.</p>
+  <form class="row" id="go" style="margin-top:12px"><label class="inl">회차 번호 <input type="number" id="goNo" min="1" max="{N}" inputmode="numeric" style="width:100px" placeholder="{N}"></label><button class="primary">이동</button></form>
+</section>
+<section class="card"><h2>최근 12회</h2><ul class="replist">{recent}</ul></section>
+<section class="card"><h2>연도별 전체 목록</h2>{ylist}</section>
+<script>document.getElementById("go").onsubmit = e => {{ e.preventDefault(); const n = +document.getElementById("goNo").value; if (n >= 1 && n <= {N}) location.href = n + ".html"; }};</script>"""
+    page("report/index.html", "로또 회차별 당첨번호 분석 리포트", f"로또 6/45 제1회~제{N}회 전 회차 당첨번호와 당첨금, 번호 특성 분석 리포트 목록.", body)
+
+
+# ---------- 통계 대시보드 ----------
+def svg_bars(vals, labels, h=180, exp=None, label_every=1, unit=""):
+    """막대그래프 (색은 style.css의 .sv 클래스 → 다크 모드 자동). vals는 숫자 목록"""
+    W, top, bot = 900, 10, 24
+    n = len(vals); bw = W / n; mx = max(max(vals), exp or 0) or 1
+    out = [f'<svg class="sv" viewBox="0 0 {W} {h}" role="img" preserveAspectRatio="none">']
+    for i, v in enumerate(vals):
+        bh = (h - top - bot) * v / mx
+        out.append(f'<rect x="{i * bw + bw * .12:.1f}" y="{h - bot - bh:.1f}" width="{bw * .76:.1f}" height="{bh:.1f}" rx="2"><title>{esc(labels[i])}: {v:,}{unit}</title></rect>')
+        if i % label_every == 0 or i == n - 1:
+            out.append(f'<text x="{i * bw + bw / 2:.1f}" y="{h - 6}">{esc(labels[i])}</text>')
+    if exp:
+        y = h - bot - (h - top - bot) * exp / mx
+        out.append(f'<line x1="0" x2="{W}" y1="{y:.1f}" y2="{y:.1f}"/>')
+    out.append("</svg>")
+    return "".join(out)
+
+
+def stats():
+    freq = Counter(k for d in D for k in d["n"])
+    bfreq = Counter(d["b"] for d in D)
+    E = N * 6 / 45
+    chi = sum((freq[k] - E) ** 2 / E for k in range(1, 46))
+    c50 = Counter(k for d in D[-50:] for k in d["n"])
+    last = {k: max(d["no"] for d in D if k in d["n"]) for k in range(1, 46)}
+    sold = [d for d in D if d["sales"]]
+    won1 = [d for d in D if d["w"][0]]
+    top_a = max(won1, key=lambda d: d["a"][0])
+    top_w = max(D, key=lambda d: d["w"][0])
+    kpi = f"""<div class="kpis">
+  <div><small>분석한 회차</small><b>{N:,}회</b></div>
+  <div><small>누적 판매액</small><b>{won(sum(d["sales"] for d in sold))}</b></div>
+  <div><small>누적 1등 당첨자</small><b>{sum(d["w"][0] for d in D):,}명</b></div>
+  <div><small>1등 없던 회차</small><b>{N - len(won1)}회</b></div>
+  <div><small>역대 최고 1등 1인당</small><b>{won(top_a["a"][0])}</b><small><a href="report/{top_a["no"]}.html">제{top_a["no"]}회</a></small></div>
+  <div><small>1등 최다 배출</small><b>{top_w["w"][0]}명</b><small><a href="report/{top_w["no"]}.html">제{top_w["no"]}회</a></small></div>
+</div>"""
+    fbar = svg_bars([freq[k] for k in range(1, 46)], [str(k) for k in range(1, 46)], exp=E, label_every=4, unit="회")
+    hot = sorted(range(1, 46), key=lambda k: (-c50[k], k))[:8]
+    cold = sorted(range(1, 46), key=lambda k: (last[k], k))[:8]
+    hotc = "".join(f'<div class="mini">{ball(k)}<span>{c50[k]}회</span></div>' for k in hot)
+    coldc = "".join(f'<div class="mini">{ball(k)}<span>{LAST["no"] - last[k]}회째 미출현</span></div>' for k in cold)
+    # 연도별
+    yrs = {}
+    for d in D: yrs.setdefault(d["ymd"][:4], []).append(d)
+    yrows, ysales = [], []
+    for y, ds in sorted(yrs.items()):
+        s = [d for d in ds if d["sales"]]
+        w = [d for d in ds if d["w"][0]]
+        avg_s = sum(d["sales"] for d in s) // len(s) if s else 0
+        ysales.append(avg_s // 10**8)
+        yrows.append(f"<tr><td>{y}</td><td>{len(ds)}</td><td>{won(avg_s) if avg_s else '-'}</td>"
+                     f"<td>{sum(d['w'][0] for d in ds) / len(ds):.1f}명</td>"
+                     f"<td>{won(sum(d['a'][0] for d in w) // len(w)) if w else '-'}</td></tr>")
+    ybar = svg_bars(ysales, [y[2:] for y in sorted(yrs)], h=160, label_every=2, unit="억 원")
+    # 합계 분포
+    bins = Counter(min(sum(d["n"]) // 20, 12) for d in D)
+    blabels = [f"{b * 20}~{b * 20 + 19}" if b < 12 else "240~" for b in range(1, 13)]
+    sbar = svg_bars([bins[b] for b in range(1, 13)], blabels, h=160, label_every=2, unit="회")
+    # 홀짝
+    tot = comb(45, 6)
+    odd = Counter(sum(k % 2 for k in d["n"]) for d in D)
+    orows = "".join(f"<tr><td>홀 {k} : 짝 {6 - k}</td><td>{odd[k]}회</td><td>{odd[k] / N * 100:.1f}%</td><td>{comb(23, k) * comb(22, 6 - k) / tot * 100:.1f}%</td></tr>" for k in range(7))
+    # 연속 번호
+    cons = sum(1 for d in D if any(b - a == 1 for a, b in zip(d["n"], d["n"][1:])))
+    cons_th = (1 - comb(40, 6) / tot) * 100
+    # 함께 나온 쌍
+    pairs = Counter((a, b) for d in D for i, a in enumerate(d["n"]) for b in d["n"][i + 1:])
+    pexp = N * 30 / 1980
+    prow = "".join(f"<tr><td>{ball(a)} {ball(b)}</td><td>{c}회</td></tr>" for (a, b), c in pairs.most_common(10))
+    btop = "".join(f'<div class="mini">{ball(k)}<span>{c}회</span></div>' for k, c in sorted(bfreq.items(), key=lambda x: (-x[1], x[0]))[:5])
+    body = f"""<p class="crumbs"><a href="./">처음</a> › 통계 대시보드</p>
+<section class="card">
+  <h1>로또 6/45 통계 대시보드</h1>
+  <p class="note">제1회({date(D[0]["ymd"])}) ~ 제{N}회({date(LAST["ymd"])}) 동행복권 공식 발표 기준 · 매주 자동 갱신</p>
+  {kpi}
+</section>
+<section class="card">
+  <h2>번호별 역대 출현 횟수</h2>
+  <p class="note">점선은 완전히 고르게 나왔을 때의 기대값({E:.1f}회)입니다. 카이제곱 값 {chi:.1f} (자유도 44, 5% 기준선 60.5) — {"기준선 아래라 '고르게 나온 것과 구별되지 않음'" if chi < 60.48 else "기준선을 넘음"}.</p>
+  {fbar}
+</section>
+<section class="card grid2">
+  <div><h2>최근 50회 많이 나온 번호</h2><p class="note">기대값 {50 * 6 / 45:.1f}회</p>{hotc}</div>
+  <div><h2>가장 오래 안 나온 번호</h2><p class="note">제{LAST["no"]}회 기준</p>{coldc}</div>
+</section>
+<section class="card">
+  <h2>연도별 추이</h2>
+  <p class="note">연도별 회차당 평균 판매액 (단위: 억 원)</p>
+  {ybar}
+  <table class="rep"><tr><th>연도</th><th>회차 수</th><th>회차당 평균 판매액</th><th>회차당 1등 당첨자</th><th>1등 1인당 평균</th></tr>{"".join(reversed(yrows))}</table>
+</section>
+<section class="card">
+  <h2>당첨번호 합계 분포</h2>
+  <p class="note">6개 번호의 합. 가운데(120~159)에 몰리는 것은 무작위 추첨에서도 당연한 모양입니다.</p>
+  {sbar}
+</section>
+<section class="card grid2">
+  <div><h2>홀짝 비율</h2><table class="rep"><tr><th>조합</th><th>회차</th><th>실제</th><th>이론</th></tr>{orows}</table>
+  <p class="note">연속 번호가 1쌍 이상 나온 회차: 실제 {cons / N * 100:.1f}% · 이론 {cons_th:.1f}%</p></div>
+  <div><h2>함께 가장 많이 나온 번호 쌍</h2><p class="note">무작위 기대값 {pexp:.1f}회</p><table class="rep">{prow}</table>
+  <h2 style="margin-top:16px">보너스 번호 최다</h2>{btop}</div>
+</section>
+<section class="card">
+  <h2>이 통계를 읽는 법</h2>
+  <p class="note" style="color:var(--ink2)">위 모든 수치는 실제 기록이 이론값과 거의 같다는 것을 보여 줍니다. 많이 나온 번호·오래 안 나온 번호는 우연의 결과이며, 다음 회차에 더 잘 나온다는 근거가 아닙니다. 검정 방법은 <a href="method.html">분석 방법론</a>에, 전략별 실제 성적은 <a href="./#statsFold">첫 화면의 검정·백테스트</a>에 있습니다.</p>
+</section>"""
+    page("stats.html", "로또 6/45 통계 대시보드", f"로또 6/45 제1회~제{N}회 번호별 출현 횟수, 연도별 판매액·1등 당첨금, 홀짝·합계 분포, 함께 나온 번호 쌍 통계.", body)
+
+
+# ---------- 소개·방법론·약관·개인정보 ----------
+def doc_pages():
+    page("about.html", "서비스 소개", "로분소는 동행복권 로또 6/45 전 회차 데이터를 정직하게 분석하는 독립 데이터 분석 서비스입니다.", f"""
+<p class="crumbs"><a href="./">처음</a> › 서비스 소개</p>
+<article class="card doc">
+<h1>서비스 소개</h1>
+<p class="lead">로분소(로또 6/45 데이터 분석소)는 동행복권이 발표한 로또 6/45 전 회차 당첨번호를 분석하고, 그 결과를 <b>있는 그대로</b> 보여 주는 독립 데이터 분석 서비스입니다.</p>
+<h2>우리가 지키는 원칙</h2>
+<ol>
+<li><b>정직한 분석</b> — 어떤 분석·전략도 1등 확률({ODDS})을 높이지 않습니다. 전략마다 과거 성적(백테스트)을 공개하고, 결과가 나빠도 숨기지 않습니다.</li>
+<li><b>검증 가능한 데이터</b> — 모든 수치는 동행복권 공식 발표에서 자동으로 받아 계산합니다. 분석 코드는 <a href="{REPO}" rel="noopener" target="_blank">공개 저장소</a>에서 누구나 확인할 수 있습니다.</li>
+<li><b>개인정보 최소화</b> — 회원가입·로그인이 없고, 입력한 정보는 이용자 기기에만 저장됩니다. 자세한 내용은 <a href="privacy.html">개인정보처리방침</a>을 보세요.</li>
+<li><b>무료</b> — 모든 기능을 무료로 제공하며 복권을 판매하거나 대신 구매하지 않습니다.</li>
+</ol>
+<h2>제공하는 것</h2>
+<div class="kpis">
+<div><small>분석 범위</small><b>제1회~제{N}회</b></div>
+<div><small>번호 전략</small><b>14가지</b></div>
+<div><small>회차별 리포트</small><b>{N:,}건</b></div>
+<div><small>갱신</small><b>매주 자동</b></div>
+</div>
+<ul>
+<li><a href="./#pick">번호 받기</a> — 통계·AI 모델·재미용 전략으로 다음 회차 번호 조합을 만듭니다. 사람들이 많이 고르는 조합을 피해 당첨 시 나눠 가질 가능성을 줄입니다.</li>
+<li><a href="./#checkCard">당첨 확인</a> — 뽑은 번호나 붙여 넣은 번호를 회차 결과와 맞춰 봅니다.</li>
+<li><a href="report/">회차 리포트</a> — 회차마다 당첨번호·당첨금·번호 특성·추첨 전 기록을 정리합니다.</li>
+<li><a href="stats.html">통계 대시보드</a> — 전 회차 통계를 한 화면에서 봅니다.</li>
+<li><a href="./#statsFold">검정·백테스트</a> — 추첨이 공정한지, 전략이 실제로 맞혔는지 검증합니다.</li>
+</ul>
+<h2>운영 정보</h2>
+<p>로분소는 개인이 운영하는 비영리 분석 서비스이며 동행복권·기획재정부 복권위원회와 관계가 없습니다. 당첨 여부는 반드시 복권 용지 또는 동행복권 공식 사이트에서 확인하세요.</p>
+<p>문의·오류 제보: <a href="{REPO}/issues" rel="noopener" target="_blank">저장소 문의 게시판</a></p>
+<p class="note">이 서비스는 만 19세 이상을 대상으로 합니다. 복권은 소액으로 즐기세요. 도박 문제로 어려움이 있다면 한국도박문제예방치유원(국번 없이 1336)에서 무료 상담을 받을 수 있습니다.</p>
+</article>""")
+
+    page("method.html", "분석 방법론", "로분소의 데이터 수집, 통계 검정, 백테스트, 딥러닝 모델, 번호 제외 규칙을 설명합니다.", f"""
+<p class="crumbs"><a href="./">처음</a> › 분석 방법론</p>
+<article class="card doc">
+<h1>분석 방법론</h1>
+<p class="lead">로분소의 모든 숫자가 어디서 와서 어떻게 계산되는지 설명합니다. 결론부터 말하면 <b>지금까지의 모든 검정에서 로또 추첨은 무작위와 구별되지 않았고, 어떤 전략도 무작위보다 낫지 않았습니다.</b></p>
+
+<h2>1. 데이터 수집</h2>
+<ul>
+<li>출처: 동행복권 공식 발표 (당첨번호, 보너스, 등수별 당첨자 수·당첨금, 총 판매액).</li>
+<li>갱신: 매주 토요일 추첨 뒤 20:45~21:50 사이 10분마다 자동 확인하고, 일·월요일 오전에 다시 확인합니다. 당첨금이 발표 전이면 다음 확인 때 채웁니다.</li>
+<li>점검: 회차가 빠짐없이 이어지는지, 번호가 1~45 범위의 서로 다른 6개인지, 추첨 간격이 7일인지 자동으로 검사합니다.</li>
+</ul>
+
+<h2>2. 통계 검정 — 추첨은 공정한가</h2>
+<ul>
+<li><b>카이제곱 적합도 검정</b>: 번호 45개의 역대 출현 횟수가 고르게 나온 것과 다른지 봅니다 (자유도 44).</li>
+<li><b>구조 검정</b>: 직전 회차와 겹치는 개수(이월수), 홀짝 분포, 합계 등이 무작위 이론값과 다른지 봅니다.</li>
+<li>판정은 p값 0.05를 기준으로 합니다. 여러 검정을 동시에 하면 우연히 하나쯤 걸릴 수 있다는 점도 함께 표시합니다.</li>
+</ul>
+
+<h2>3. 백테스트 — 전략은 실제로 맞혔나</h2>
+<ul>
+<li>제101회부터 최신 회차까지, 매 회차 <b>그 회차 이전 데이터만</b> 써서 각 전략으로 번호를 뽑고 실제 결과와 비교합니다 (미래 데이터가 섞이지 않게 함).</li>
+<li>지표: 게임당 평균 일치 개수(무작위 기대값 0.8개), 3개 이상 일치 비율(무작위 약 2.38%).</li>
+<li>유의성: 같은 회차의 게임끼리는 서로 독립이 아니므로, 회차별 일치 합계의 실제 분산으로 z 점수를 계산합니다. |z| &lt; 2이면 '무작위와 차이 없음'입니다.</li>
+</ul>
+
+<h2>4. 딥러닝(LSTM) 모델</h2>
+<ul>
+<li>최근 회차들의 번호 출현 패턴을 입력으로 다음 회차 번호별 출현 확률을 예측합니다. 시작값만 다른 모델 5개의 평균(앙상블)을 씁니다.</li>
+<li>예측 기록: 50회마다 그때까지의 데이터로만 다시 학습해 제101회부터 회차별 예측을 남기고, 다른 전략과 똑같이 백테스트합니다.</li>
+<li>보정: 모델이 낸 확률과 실제 출현율을 비교해 확률을 보정합니다. 지금까지의 보정 결과 모델의 예측력은 균일 확률(13.3%)과 구별되지 않아, 화면에는 보정된 확률을 크게 표시합니다.</li>
+</ul>
+
+<h2>5. 번호 제외 규칙</h2>
+<p>당첨 확률은 어떤 조합이든 같지만, 많은 사람이 고르는 조합은 당첨되면 나눠 가질 사람이 많습니다. 그래서 모든 전략은 아래 조합을 피합니다.</p>
+<ul>
+<li>32 이상 번호가 1개 이하인 조합(생일 숫자 위주), 3개 연속 번호, 등차수열, 한두 구간에 몰린 조합</li>
+<li>합계가 역대 하위·상위 10% 밖, 역대 1등 조합 그대로</li>
+<li>합성수 5개 이상, 공 색상 5가지 모두, 소수 0개 또는 5개 이상</li>
+<li>용지 가로줄 한 줄에 4개 이상 또는 6개가 모두 다른 줄, 세로줄 한 줄에 4개 이상</li>
+<li>3의 배수 5개 이상, 5의 배수 4개 이상, 직전 회차와 3개 이상 겹침</li>
+</ul>
+
+<h2>6. 재미용 기능</h2>
+<p>사주 오행형, 만세력형, 유명인사주형, 별자리형, 점성술형과 '이번 주 화제의 전략 TOP3'는 <b>통계적 근거가 없는 오락 기능</b>입니다. 백테스트 성적은 똑같이 공개합니다.</p>
+
+<h2>7. 한계</h2>
+<p>로또는 매 회차 독립된 무작위 추첨입니다. 과거 기록은 다음 번호를 알려 주지 않습니다. 로분소가 줄 수 있는 실제 이점은 '다른 사람과 덜 겹치는 조합'뿐입니다.</p>
+<p class="note">분석 코드 전체: <a href="{REPO}" rel="noopener" target="_blank">공개 저장소</a></p>
+</article>""")
+
+    page("terms.html", "이용약관", "로분소 이용약관", f"""
+<p class="crumbs"><a href="./">처음</a> › 이용약관</p>
+<article class="card doc">
+<h1>이용약관</h1>
+<p class="note">시행일: {TODAY_RULES}</p>
+<h2>제1조 (목적)</h2><p>이 약관은 로분소(이하 '서비스')가 제공하는 로또 6/45 데이터 분석 정보의 이용 조건을 정합니다.</p>
+<h2>제2조 (서비스의 성격)</h2>
+<ol><li>서비스는 공개된 당첨 기록을 분석한 정보와 번호 조합을 <b>참고·오락 목적</b>으로 무료 제공합니다.</li>
+<li>서비스는 복권을 판매·대리 구매하지 않으며, 당첨을 보장하거나 당첨 확률을 높인다고 약속하지 않습니다.</li>
+<li>서비스는 동행복권 및 복권위원회와 관계가 없습니다.</li></ol>
+<h2>제3조 (이용자)</h2><p>복권은 만 19세 이상만 구매할 수 있습니다. 이용자는 본인의 판단과 책임으로 복권을 구매합니다.</p>
+<h2>제4조 (정보의 정확성)</h2>
+<ol><li>당첨번호·당첨금은 동행복권 발표를 자동으로 받아 표시하나, 반영이 늦거나 오류가 있을 수 있습니다.</li>
+<li>실제 당첨 여부와 당첨금은 반드시 복권 용지와 동행복권 공식 사이트에서 확인해야 합니다.</li></ol>
+<h2>제5조 (책임의 한계)</h2><p>서비스는 제공한 정보·번호 조합을 이용해 생긴 복권 구매 결과, 금전적 손실에 대해 책임지지 않습니다. 다만 서비스의 고의 또는 중대한 과실로 인한 손해는 관련 법령에 따릅니다.</p>
+<h2>제6조 (금지 행위)</h2><p>서비스 화면·자료를 '당첨 보장', '적중률 ○○%' 등 사실과 다른 광고에 쓰는 행위를 금지합니다.</p>
+<h2>제7조 (변경)</h2><p>약관이 바뀌면 이 페이지에 시행일과 함께 게시합니다.</p>
+</article>""")
+
+    page("privacy.html", "개인정보처리방침", "로분소 개인정보처리방침 — 회원가입 없음, 입력 정보는 이용자 기기에만 저장", f"""
+<p class="crumbs"><a href="./">처음</a> › 개인정보처리방침</p>
+<article class="card doc">
+<h1>개인정보처리방침</h1>
+<p class="note">시행일: {TODAY_RULES}</p>
+<p class="lead">로분소는 <b>개인정보를 수집하거나 서버로 보내지 않습니다.</b> 회원가입·로그인·광고·방문 분석 도구가 없습니다.</p>
+<h2>1. 이용자 기기에만 저장되는 정보</h2>
+<p>아래 정보는 이용자 브라우저의 저장 공간(localStorage)에만 남고, 로분소를 포함한 누구에게도 전송되지 않습니다. 브라우저의 사이트 데이터 삭제로 언제든 지울 수 있습니다.</p>
+<table class="rep"><tr><th>항목</th><th>용도</th></tr>
+<tr><td>생년월일·태어난 시간·이름(선택)</td><td>사주·별자리 전략 계산 (입력한 경우만)</td></tr>
+<tr><td>내 사주 목록</td><td>가족·친구 사주 불러오기 (입력한 경우만)</td></tr>
+<tr><td>최근 뽑은 번호(최대 20개)</td><td>당첨 확인 때 불러오기</td></tr>
+<tr><td>계산 결과 저장본</td><td>백테스트·시뮬레이션 결과를 다시 계산하지 않기 위한 저장</td></tr>
+</table>
+<h2>2. 외부 서비스</h2>
+<ul>
+<li><b>GitHub Pages</b>(사이트 호스팅): 웹사이트를 보내 주는 과정에서 GitHub가 접속 기록(IP 주소 등)을 보안 목적으로 처리할 수 있습니다. GitHub의 개인정보 정책을 따릅니다.</li>
+<li><b>jsDelivr</b>(글꼴·만세력 계산 파일 전송): 파일을 받을 때 일반적인 접속 정보가 전달됩니다. 입력한 생년월일은 전달되지 않습니다.</li>
+</ul>
+<h2>3. 쿠키</h2><p>쿠키를 쓰지 않습니다.</p>
+<h2>4. 만 14세 미만</h2><p>서비스는 만 19세 이상을 대상으로 하며, 만 14세 미만의 정보를 수집하지 않습니다.</p>
+<h2>5. 문의</h2><p><a href="{REPO}/issues" rel="noopener" target="_blank">저장소 문의 게시판</a>으로 연락할 수 있습니다.</p>
+</article>""")
+
+
+def sitemap():
+    urls = [("", "daily", "1.0"), ("report/", "weekly", "0.8"), ("stats.html", "weekly", "0.8"), ("method.html", "monthly", "0.6"),
+            ("about.html", "monthly", "0.5"), ("terms.html", "yearly", "0.2"), ("privacy.html", "yearly", "0.2")]
+    urls += [(f"report/{d['no']}.html", "yearly", "0.5") for d in reversed(D)]
+    body = "".join(f"<url><loc>{SITE}{u}</loc><changefreq>{c}</changefreq><priority>{p}</priority></url>\n" for u, c, p in urls)
+    with open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{body}</urlset>\n')
+
+
+if __name__ == "__main__":
+    reports(); report_index(); stats(); doc_pages(); sitemap()
+    # 자체 점검: 최신 회차 리포트에 당첨번호가 들어갔는지
+    s = open(os.path.join(OUT, f"report/{N}.html"), encoding="utf-8").read()
+    assert all(f">{k}</span>" in s for k in LAST["n"]) and f"제{N}회" in s, "최신 회차 리포트 이상"
+    print(f"페이지 생성 완료: 리포트 {N}건 + 목록·통계·소개·방법론·약관·개인정보·sitemap → {OUT}")

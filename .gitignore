@@ -1,3 +1,11 @@
 __pycache__/
 .claude/
 _site/
+# make_pages.py가 만드는 페이지 (배포 때 자동 생성)
+report/
+stats.html
+about.html
+method.html
+terms.html
+privacy.html
+sitemap.xml

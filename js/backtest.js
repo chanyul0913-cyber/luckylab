@@ -89,7 +89,7 @@ function runBacktest(keys, done) {
 }
 // ---------- 백테스트 워커: 계산을 별도 스레드로 보내 화면이 안 멈추게 한다 ----------
 // 전략 엔진 함수들을 문자열로 모아 Blob 워커를 만든다(단일 출처 유지). 실패하면 위의 메인 스레드 방식으로 되돌아감.
-let btW = null;
+let btW = []; // 백테스트 워커들(다시 계산할 때 재사용)
 function buildWorkerSource() {
   const consts = { NUMS, GAN, JI, JI_K, GAN_OH, JI_OH, OHS, DIGIT_OH, TEN_SCORE, REL_SCORE, REL_TABLE, OH_GEN, OH_KEUK, CELEB_HAP, SIGNS, DAY_PLANET, BT_START };
   const fns = [finishBT, rng, hashStr, pick6, shuffle, okShape, overdueOf, markovWeights, quantumWeights, numOh, dayGZ, drawDay, ohWeights,
@@ -155,20 +155,32 @@ onmessage = e => {
 };`;
 }
 function startBT(keys, done) { // 워커로 백테스트(별도 스레드, 화면 안 멈춤) — 만들 수 없거나 실패하면 기존 방식으로
-  const fail = () => { try { if (btW) { btW.terminate(); btW = null; } } catch {} runBacktest(keys, done); };
+  // 전략끼리 서로 독립(전략마다 자기 난수)이라 여러 워커에 나눠 동시에 계산해도 결과가 똑같다. 코어 수-1개, 최대 4개
+  const n = Math.max(1, Math.min(keys.length, 4, (navigator.hardwareConcurrency || 2) - 1));
+  const W = { celeb: 3, manse: 2, saju: 2 }, parts = Array.from({ length: n }, () => ({ k: [], w: 0 }));
+  keys.slice().sort((a, b) => (W[b] || 1) - (W[a] || 1)).forEach(k => { const p = parts.reduce((a, b) => b.w < a.w ? b : a); p.k.push(k); p.w += W[k] || 1; });
+  let left = n, over = false; const res = {}, prog = Array(n).fill(0);
+  const fail = e => {
+    if (over) return; over = true;
+    window.__btWerr = (e && e.message) || "오류"; console.warn("백테스트 워커 실패 — 기존 방식으로 계산:", window.__btWerr);
+    btW.forEach(w => { try { w.terminate(); } catch {} }); btW = []; runBacktest(keys, done);
+  };
   try {
-    if (btW === null) btW = new Worker(URL.createObjectURL(new Blob([buildWorkerSource()], { type: "text/javascript" })));
-    btW.onmessage = e => {
-      const m = e.data;
-      if (m.p !== undefined) $("btProg").textContent = `계산 중… ${m.p}%`;
-      if (m.done) { $("btProg").textContent = ""; btW.onerror = null; window.__btViaWorker = true; done(m.done); }
-    };
-    btW.onerror = e => { window.__btWerr = e.message || "오류"; console.warn("백테스트 워커 실패 — 기존 방식으로 계산:", e.message || e); fail(); };
-    btW.postMessage({ cmd: "run", N, keys,
-      D: D.map(d => ({ no: d.no, ymd: d.ymd, n: d.n })),
-      dlh: keys.includes("deep") ? DLH : null, celeb: keys.includes("celeb") ? celebList() : [], saju: saju ? { cnt: saju.cnt, west: { sign: saju.west.sign, life: saju.west.life, wday: saju.west.wday } } : null,
-      strats: keys.map(k => [k, STRATS[k][2].toString()]) });
-  } catch { fail(); }
+    if (btW.length < n) { const src = URL.createObjectURL(new Blob([buildWorkerSource()], { type: "text/javascript" })); while (btW.length < n) btW.push(new Worker(src)); }
+    const D2 = D.map(d => ({ no: d.no, ymd: d.ymd, n: d.n })), sj = saju ? { cnt: saju.cnt, west: { sign: saju.west.sign, life: saju.west.life, wday: saju.west.wday } } : null;
+    parts.forEach((p, j) => {
+      const w = btW[j];
+      w.onmessage = e => {
+        const m = e.data; if (over) return;
+        if (m.p !== undefined) { prog[j] = m.p; $("btProg").textContent = `계산 중… ${Math.round(prog.reduce((a, b) => a + b) / n)}%`; }
+        if (m.done) { Object.assign(res, m.done); if (--left === 0) { over = true; $("btProg").textContent = ""; window.__btViaWorker = true; done(res); } }
+      };
+      w.onerror = fail;
+      w.postMessage({ cmd: "run", N, keys: p.k, D: D2, saju: sj,
+        dlh: p.k.includes("deep") ? DLH : null, celeb: p.k.includes("celeb") ? celebList() : [],
+        strats: p.k.map(k => [k, STRATS[k][2].toString()]) });
+    });
+  } catch (e) { fail(e); }
 }
 // 백테스트형 검증: 회차마다 '그 이전까지의' 3+ 순위 상위 10개 전략을 골라 그 회차 결과를 씀 (미래 순위 사용 안 함)
 function computeMeta() {

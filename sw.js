@@ -28,7 +28,9 @@ self.addEventListener("fetch", e => {
   if (!isCore && !isCdn) return; // 나머지(version.json 등)는 그냥 통과
   if (isCore) {
     const key = url.origin + url.pathname;
-    e.respondWith(fetch(e.request).then(r => save(key, r)).catch(() => caches.match(key)));
+    // 주소의 ?v=배포번호가 저장해 둔 것과 같으면 내용도 같으므로 네트워크 없이 바로 (재방문 속도). 다르면(새 배포) 네트워크에서 받음
+    e.respondWith(caches.match(key).then(hit => hit && url.search && hit.url === e.request.url ? hit
+      : fetch(e.request).then(r => save(key, r)).catch(() => hit)));
   } else {
     e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => save(e.request, r))));
   }

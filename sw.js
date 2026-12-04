@@ -20,7 +20,8 @@ self.addEventListener("fetch", e => {
   if (e.request.mode === "navigate") {
     // 페이지마다 자기 주소로 저장 (전엔 모두 "./"로 저장해 리포트 페이지가 첫 화면 자리를 덮어쓸 수 있었음)
     const key = url.origin + url.pathname;
-    e.respondWith(fetch(e.request).then(r => save(key, r)).catch(() => caches.match(key).then(h => h || caches.match("./"))));
+    // cache:"no-cache" — 브라우저가 10분간 들고 있는 옛 페이지 대신 서버에 새 버전인지 꼭 물어봄 (바뀐 게 없으면 짧은 응답만 오가 빠름)
+    e.respondWith(fetch(e.request, { cache: "no-cache" }).then(r => save(key, r)).catch(() => caches.match(key).then(h => h || caches.match("./"))));
     return;
   }
   const isCore = url.origin === location.origin && CORE.some(p => p !== "./" && url.pathname.endsWith("/" + p));

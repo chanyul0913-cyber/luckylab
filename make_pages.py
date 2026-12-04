@@ -57,6 +57,9 @@ def balls(d, sm=False):
 
 
 def won(x):
+    if x >= 10**12:  # 조 단위는 만 원 아래를 생략 (예: 52조 7,829억 원)
+        j, e = divmod(x, 10**12); e //= 10**8
+        return f"{j:,}조" + (f" {e:,}억" if e else "") + " 원"
     if x >= 10**8:
         e, m = divmod(x, 10**8); m //= 10**4
         return f"{e:,}억" + (f" {m:,}만" if m else "") + " 원"

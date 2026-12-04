@@ -71,7 +71,7 @@
 - 백테스트 결과는 localStorage(`lottoBT`)에 캐시된다. **전략·제외 규칙·점수 계산을 바꿨으면 `BT_CACHE_VER`를 반드시 1 올려** 지난 캐시를 무효화한다(안 올리면 옛 성적이 그대로 보인다).
 - 외부 파일(`lunar.js`, Pretendard CSS)은 `integrity`(sha384 지문)로 위조를 막는다. **버전을 바꾸면 지문을 새로 계산**해야 한다(`curl -s 주소 | openssl dgst -sha384 -binary | openssl base64 -A`). 틀리면 그 파일이 막혀 사주 기능·글꼴이 꺼진다. 워커의 `importScripts`는 지문을 못 붙여 그대로.
 - 사주 계산: 외부 라이브러리 `lunar-javascript@1.7.7`(jsdelivr). 시간 30분 보정(서울 경도). 인터넷이 없으면 사주·만세력·유명인사주형만 꺼지고 나머지는 동작해야 함.
-- 저장: 브라우저 localStorage만 사용(`lottoSaju`, `lottoSajuList`, `lottoMine`, 계산 저장용 `lottoBT`·`lottoPairSim`).
+- 저장: 브라우저 localStorage만 사용(`lottoSaju`, `lottoSajuList`, `lottoMine`, 바탕 선택 `lottoTheme`, 계산 저장용 `lottoBT`·`lottoPairSim`).
 - 첫 화면 속도: 열 때 도는 계산은 가볍게. 쌍 동시출현 무작위 시뮬레이션은 회차 수별로 `lottoPairSim`에 저장, 유명인 운세 순위(`renderCelebRank`)는 화면을 띄운 뒤 남는 시간(`requestIdleCallback`)에 계산. 확인은 스크립트별 실행 시간을 재서 한다. 서버로 개인정보를 보내지 않는다.
 - 서비스 워커는 배포된 사이트(https)에서만 등록된다. localhost·file://에서는 꺼져 있으니 개발 시 캐시 걱정 불필요.
 
@@ -79,6 +79,7 @@
 - 글꼴: Pretendard(jsdelivr). 색은 `:root` 변수만 쓴다: 남색 `--brand`(주 버튼), 금색 `--accent`(보조 버튼·채움), 작은 금색 글씨는 `--accent-text`(대비 확보). 밝은·어두운 모드 둘 다 값이 있어야 함.
 - 글자 대비 4.5:1 이상(큰 글씨 3:1). 회색 글씨를 더 옅게 바꾸지 말 것.
 - 구조: 남색 머리글(로고·메뉴: 번호 받기·당첨 확인·회차 리포트·통계·검증·재미로 보기, 메뉴엔 그림 문자 없음) → 서비스 요약 줄(`#facts`) → 빠른 시작 버튼 → 구역 제목(`.zone`) 셋: **번호 받기·확인 / 데이터 분석 / 재미로 보기** → 바닥글(이용 안내·데이터 출처·개인정보 + 소개·방법론·리포트·통계·약관·개인정보처리방침 링크). 사주·별자리·유명인 같은 오락 기능은 '재미로 보기' 구역에 두고 분석 구역과 섞지 않는다(2026-11-29 전문 분석 사이트 고도화). **번호 받기 버튼은 첫 화면에서 바로 보여야 한다** (큰 대표 이미지·한 화면 한 섹션 같은 랜딩페이지식 구조 금지).
+- 바탕 밝게·어둡게 스위치(2026-12-05 사용자 요청): 머리글 로고 옆 `.thm`(해=밝음, 달=어두움). 처음엔 기기 설정을 따르고, 누르면 `data-theme`을 정해 localStorage `lottoTheme`에 저장. 코드는 index.html 머리 부분과 make_pages.py `THEME_HEAD`·`THEME_BTN`에 같은 것이 두 벌 — 바꾸면 둘 다. 새 색은 `:root[data-theme="dark"]`와 어두운 모드 미디어 쿼리 두 곳 모두에 넣는다.
 - 움직임은 버튼·칩의 작은 눌림/뜸만. `prefers-reduced-motion`이면 끔.
 - 확인 폭: 1440·1024·768·390, 가로 스크롤 없어야 함.
 

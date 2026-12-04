@@ -31,6 +31,17 @@ h2{font-size:18px;margin:0 0 4px;letter-spacing:-.02em}
 .brand svg{flex:none}
 .brand b{font-size:21px;letter-spacing:-.03em}
 .brand small{display:block;font-size:12px;opacity:.8;font-weight:500;margin-top:-2px}
+/* 바탕 밝게·어둡게 스위치: 밝음=왼쪽 해, 어두움=오른쪽 달 */
+.thm{flex:none;width:52px;height:28px;padding:2px;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35);cursor:pointer;position:relative}
+.thm .k{position:absolute;top:2px;left:2px;width:21px;height:21px;border-radius:50%;background:#fff3c4;display:grid;place-items:center;transition:left .2s}
+.thm svg{width:16px;height:16px}
+.thm .sun{fill:#f5b301;stroke:#f5b301;stroke-width:2;stroke-linecap:round}
+.thm .moon{display:none;fill:#1e3a8a}
+.thm:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.thm[aria-checked="true"] .k{left:25px;background:#dbe4ff}
+.thm[aria-checked="true"] .sun{display:none}
+.thm[aria-checked="true"] .moon{display:block}
+@media (prefers-reduced-motion:reduce){.thm .k{transition:none}}
 .top nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .top nav .go{font-size:12px;font-weight:600;opacity:.85;margin-right:2px}
 /* 메뉴는 처음부터 '누르는 버튼'으로 보이게 (글자만 있으면 제목처럼 보여 눌러 볼 생각을 못 함) */

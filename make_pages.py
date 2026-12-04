@@ -21,7 +21,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 VER = sys.argv[2] if len(sys.argv) > 2 else ""
 SITE = "https://chanyul0913-cyber.github.io/luckylab/"
 REPO = "https://github.com/chanyul0913-cyber/luckylab"
-TODAY_RULES = "2026년 11월 29일"   # 약관·개인정보처리방침 시행일 (내용을 바꾸면 날짜도 바꿈)
+TODAY_RULES = "2026년 12월 5일"   # 약관·개인정보처리방침 시행일 (내용을 바꾸면 날짜도 바꿈)
 PRETENDARD = ('<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/'
               'pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" '
               'crossorigin="anonymous" referrerpolicy="no-referrer">')
@@ -54,6 +54,11 @@ def ball(k, extra=""): return f'<span class="ball {cls(k)}{extra}">{k}</span>'
 def balls(d, sm=False):
     return (f'<div class="balls{" sm" if sm else ""}">' + "".join(ball(k) for k in d["n"])
             + f'<span class="plus">+</span>{ball(d["b"])}</div>')
+
+
+# 바탕 밝게·어둡게 스위치 (첫 화면 index.html과 같은 코드 — 바꾸면 둘 다)
+THEME_HEAD = '<script>/* 바탕 밝게·어둡게 선택(이 기기에만 저장, lottoTheme) — 화면이 깜빡이지 않게 머리 부분에서 먼저 적용 */\n(function(){var d=document.documentElement;try{var t=localStorage.getItem("lottoTheme");if(t==="dark"||t==="light")d.dataset.theme=t}catch(e){}\nfunction dark(){return d.dataset.theme?d.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches}\nfunction sync(){var b=document.querySelector(".thm");if(b){b.setAttribute("aria-checked",dark());b.title=dark()?"밝은 바탕으로":"어두운 바탕으로"}}\nwindow.toggleTheme=function(){var t=dark()?"light":"dark";d.dataset.theme=t;try{localStorage.setItem("lottoTheme",t)}catch(e){}sync()};\ndocument.addEventListener("DOMContentLoaded",sync)})();</script>\n'
+THEME_BTN = '<button class="thm" type="button" role="switch" aria-checked="false" aria-label="어두운 바탕" onclick="toggleTheme()"><span class="k"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.2A7.5 7.5 0 0 1 9.8 4.5a7.5 7.5 0 1 0 9.7 9.7z"/></svg></span></button>\n'
 
 
 def won(x):
@@ -92,7 +97,7 @@ def page(path, title, desc, body, extra_head=""):
 <link rel="icon" type="image/png" href="{R}icon-192.png">
 {PRETENDARD}
 <link rel="stylesheet" href="{R}style.css{v}">
-{extra_head}</head>
+{THEME_HEAD}{extra_head}</head>
 <body class="sub">
 <header class="top">
   <div class="in">
@@ -100,7 +105,7 @@ def page(path, title, desc, body, extra_head=""):
       <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="14" cy="18" r="12" fill="#d4a017"/><circle cx="24" cy="18" r="11" fill="#d9453b" stroke="#1e3a8a" stroke-width="2"/><circle cx="10.5" cy="13.5" r="3.5" fill="#fff" opacity=".5"/><text x="24" y="22.5" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="sans-serif">45</text></svg>
       <span><b>로분소</b><small>로또 6/45 데이터 분석소</small></span>
     </a>
-    <nav aria-label="주요 메뉴">{navh}</nav>
+    {THEME_BTN}    <nav aria-label="주요 메뉴">{navh}</nav>
   </div>
 </header>
 <main>
@@ -492,6 +497,7 @@ def doc_pages():
 <tr><td>생년월일·태어난 시간·이름(선택)</td><td>사주·별자리 전략 계산 (입력한 경우만)</td></tr>
 <tr><td>내 사주 목록</td><td>가족·친구 사주 불러오기 (입력한 경우만)</td></tr>
 <tr><td>최근 뽑은 번호(최대 20개)</td><td>당첨 확인 때 불러오기</td></tr>
+<tr><td>바탕 밝게·어둡게 선택</td><td>다음 방문 때 같은 바탕으로 보이기</td></tr>
 <tr><td>계산 결과 저장본</td><td>백테스트·시뮬레이션 결과를 다시 계산하지 않기 위한 저장</td></tr>
 </table>
 <h2>2. 외부 서비스</h2>

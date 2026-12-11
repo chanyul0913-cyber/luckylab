@@ -273,18 +273,19 @@ def report_index():
 # ---------- 통계 대시보드 ----------
 def svg_bars(vals, labels, h=180, exp=None, label_every=1, unit=""):
     """막대그래프 (색은 style.css의 .sv 클래스 → 다크 모드 자동). vals는 숫자 목록"""
-    W, top, bot = 900, 10, 24
+    # 그림은 폭에 맞춰 늘고 줄며(높이는 CSS로 고정), 아래 눈금 글자는 그림 밖 HTML이라 휴대폰에서도 작아지지 않음
+    W, top = 900, 10
     n = len(vals); bw = W / n; mx = max(max(vals), exp or 0) or 1
-    out = [f'<svg class="sv" viewBox="0 0 {W} {h}" role="img" preserveAspectRatio="none">']
+    out = [f'<svg class="sv" viewBox="0 0 {W} {h}" role="img" preserveAspectRatio="none" style="height:{h * 5 // 6}px">']
     for i, v in enumerate(vals):
-        bh = (h - top - bot) * v / mx
-        out.append(f'<rect x="{i * bw + bw * .12:.1f}" y="{h - bot - bh:.1f}" width="{bw * .76:.1f}" height="{bh:.1f}" rx="2"><title>{esc(labels[i])}: {v:,}{unit}</title></rect>')
-        if i % label_every == 0 or i == n - 1:
-            out.append(f'<text x="{i * bw + bw / 2:.1f}" y="{h - 6}">{esc(labels[i])}</text>')
+        bh = (h - top) * v / mx
+        out.append(f'<rect x="{i * bw + bw * .12:.1f}" y="{h - bh:.1f}" width="{bw * .76:.1f}" height="{bh:.1f}"><title>{esc(labels[i])}: {v:,}{unit}</title></rect>')
     if exp:
-        y = h - bot - (h - top - bot) * exp / mx
-        out.append(f'<line x1="0" x2="{W}" y1="{y:.1f}" y2="{y:.1f}"/>')
-    out.append("</svg>")
+        y = h - (h - top) * exp / mx
+        out.append(f'<line x1="0" x2="{W}" y1="{y:.1f}" y2="{y:.1f}" vector-effect="non-scaling-stroke"/>')
+    out.append('</svg><div class="svx" aria-hidden="true">')
+    out += [f'<span style="left:{(i + .5) / n * 100:.2f}%">{esc(labels[i])}</span>' for i in range(n) if i % label_every == 0 or i == n - 1]
+    out.append("</div>")
     return "".join(out)
 
 
@@ -307,7 +308,40 @@ def stats():
   <div><small>역대 최고 1등 1인당</small><b>{won(top_a["a"][0])}</b><small><a href="report/{top_a["no"]}.html">제{top_a["no"]}회</a></small></div>
   <div><small>1등 최다 배출</small><b>{top_w["w"][0]}명</b><small><a href="report/{top_w["no"]}.html">제{top_w["no"]}회</a></small></div>
 </div>"""
-    fbar = svg_bars([freq[k] for k in range(1, 46)], [str(k) for k in range(1, 46)], exp=E, label_every=4, unit="회")
+    # 기간 선택(전체·최근 100·50·20회) 출현 그래프 — 다른 분석 사이트들의 기본 기능. 그림은 미리 만들어 두고 버튼으로 바꿔 보여 줌
+    def period(n):
+        ds = D[-n:]; f = Counter(k for d in ds for k in d["n"]); e = len(ds) * 6 / 45
+        c = sum((f[k] - e) ** 2 / e for k in range(1, 46))
+        return (f'<p class="note">점선은 완전히 고르게 나왔을 때의 기대값({e:.1f}회)입니다. 카이제곱 값 {c:.1f} (자유도 44, 5% 기준선 60.5) — '
+                + ("기준선 아래라 '고르게 나온 것과 구별되지 않음'." if c < 60.48 else "기준선을 넘음(회차가 적을수록 우연한 쏠림이 커 보입니다).") + "</p>"
+                + svg_bars([f[k] for k in range(1, 46)], [str(k) for k in range(1, 46)], exp=e, label_every=4, unit="회"))
+    PER = [("전체", N), ("최근 100회", 100), ("최근 50회", 50), ("최근 20회", 20)]
+    fbar = ('<div class="seg" role="group" aria-label="기간 선택">' + "".join(
+        f'<button type="button" data-p="{i}" aria-pressed="{str(i == 0).lower()}">{t}</button>' for i, (t, _) in enumerate(PER)) + "</div>"
+        + "".join(f'<div class="per" data-p="{i}"{"" if i == 0 else " hidden"}>{period(n)}</div>' for i, (_, n) in enumerate(PER)))
+    # 번호별 상세표: 출현 간격(몇 회마다 나왔나) — 평균 간격은 이론상 7.5회
+    pos = {k: [i for i, d in enumerate(D) if k in d["n"]] for k in range(1, 46)}
+    def gaps(k):
+        p = pos[k]; g = [b - a for a, b in zip(p, p[1:])] + [N - 1 - p[-1]]
+        return max(g), N - 1 - p[-1]
+    nrows = ""
+    for k in range(1, 46):
+        mg, cur = gaps(k)
+        nrows += (f'<tr><td data-v="{k}">{ball(k)}</td><td data-v="{freq[k]}">{freq[k]}</td><td data-v="{c50[k]}">{c50[k]}</td>'
+                  f'<td data-v="{cur}">{cur}회</td><td data-v="{N / freq[k]:.2f}">{N / freq[k]:.1f}회</td><td data-v="{mg}">{mg}회</td>'
+                  f'<td data-v="{bfreq[k]}">{bfreq[k]}</td></tr>')
+    ntable = ('<div class="tblwrap"><table class="rep sortable" id="numTable"><thead><tr>'
+              + "".join(f'<th><button type="button">{t}</button></th>' for t in ["번호", "전체", "최근 50회", "미출현", "평균 간격", "최장 간격", "보너스"])
+              + f"</tr></thead><tbody>{nrows}</tbody></table></div>")
+    # 구간(공 색깔)·끝수·고저 — 실제 vs 이론
+    zones = [(1, 10), (11, 20), (21, 30), (31, 40), (41, 45)]
+    zc = Counter(next(j for j, (a, b) in enumerate(zones) if a <= k <= b) for d in D for k in d["n"])
+    zrows = "".join(f'<tr><td>{ball(a)} {a}~{b}</td><td>{zc[j]:,}회</td><td>{zc[j] / (N * 6) * 100:.1f}%</td><td>{(b - a + 1) / 45 * 100:.1f}%</td></tr>'
+                    for j, (a, b) in enumerate(zones))
+    ec = Counter(k % 10 for d in D for k in d["n"])
+    erows = "".join(f'<tr><td>끝수 {e}</td><td>{ec[e]:,}회</td><td>{ec[e] / (N * 6) * 100:.1f}%</td><td>{sum(1 for k in range(1, 46) if k % 10 == e) / 45 * 100:.1f}%</td></tr>' for e in range(10))
+    lo = Counter(sum(k <= 22 for k in d["n"]) for d in D)
+    lrows = "".join(f"<tr><td>낮은 수 {k} : 높은 수 {6 - k}</td><td>{lo[k]}회</td><td>{lo[k] / N * 100:.1f}%</td><td>{comb(22, k) * comb(23, 6 - k) / comb(45, 6) * 100:.1f}%</td></tr>" for k in range(7))
     hot = sorted(range(1, 46), key=lambda k: (-c50[k], k))[:8]
     cold = sorted(range(1, 46), key=lambda k: (last[k], k))[:8]
     hotc = "".join(f'<div class="mini">{ball(k)}<span>{c50[k]}회</span></div>' for k in hot)
@@ -348,9 +382,19 @@ def stats():
   {kpi}
 </section>
 <section class="card">
-  <h2>번호별 역대 출현 횟수</h2>
-  <p class="note">점선은 완전히 고르게 나왔을 때의 기대값({E:.1f}회)입니다. 카이제곱 값 {chi:.1f} (자유도 44, 5% 기준선 60.5) — {"기준선 아래라 '고르게 나온 것과 구별되지 않음'" if chi < 60.48 else "기준선을 넘음"}.</p>
+  <h2>번호별 출현 횟수</h2>
   {fbar}
+</section>
+<section class="card">
+  <h2>번호별 상세 기록</h2>
+  <p class="note">제목을 누르면 그 기준으로 정렬됩니다(한 번 더 누르면 반대로). '미출현'은 마지막으로 나온 뒤 지난 회차 수, '평균 간격'은 몇 회마다 한 번꼴로 나왔는지(이론값 7.5회)입니다. 오래 쉰 번호가 다음에 더 잘 나오지는 않습니다.</p>
+  {ntable}
+</section>
+<section class="card grid2">
+  <div><h2>구간(공 색깔)별 출현</h2><table class="rep"><tr><th>구간</th><th>횟수</th><th>실제</th><th>이론</th></tr>{zrows}</table>
+  <h2 style="margin-top:16px">낮은 수(1~22) : 높은 수(23~45)</h2><table class="rep"><tr><th>조합</th><th>회차</th><th>실제</th><th>이론</th></tr>{lrows}</table></div>
+  <div><h2>끝수(일의 자리)별 출현</h2><table class="rep"><tr><th>끝수</th><th>횟수</th><th>실제</th><th>이론</th></tr>{erows}</table>
+  <p class="note">끝수 0은 10·20·30·40 네 개뿐이라 이론값이 낮습니다.</p></div>
 </section>
 <section class="card grid2">
   <div><h2>최근 50회 많이 나온 번호</h2><p class="note">기대값 {50 * 6 / 45:.1f}회</p>{hotc}</div>
@@ -376,7 +420,19 @@ def stats():
 <section class="card">
   <h2>이 통계를 읽는 법</h2>
   <p class="note" style="color:var(--ink2)">위 모든 수치는 실제 기록이 이론값과 거의 같다는 것을 보여 줍니다. 많이 나온 번호·오래 안 나온 번호는 우연의 결과이며, 다음 회차에 더 잘 나온다는 근거가 아닙니다. 검정 방법은 <a href="method.html">분석 방법론</a>에, 전략별 실제 성적은 <a href="./#statsFold">첫 화면의 검정·백테스트</a>에 있습니다.</p>
-</section>"""
+</section>
+<script>
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {{
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  document.querySelectorAll(".per").forEach(p => p.hidden = p.dataset.p !== b.dataset.p);
+}});
+document.querySelectorAll("table.sortable th button").forEach((b, i) => b.onclick = () => {{
+  const tb = b.closest("table").tBodies[0], th = b.parentNode, asc = th.getAttribute("aria-sort") === "descending";
+  th.parentNode.querySelectorAll("th").forEach(x => x.removeAttribute("aria-sort"));
+  th.setAttribute("aria-sort", asc ? "ascending" : "descending");
+  [...tb.rows].sort((x, y) => (asc ? 1 : -1) * (x.cells[i].dataset.v - y.cells[i].dataset.v) || x.cells[0].dataset.v - y.cells[0].dataset.v).forEach(r => tb.appendChild(r));
+}});
+</script>"""
     page("stats.html", "로또 6/45 통계 대시보드", f"로또 6/45 제1회~제{N}회 번호별 출현 횟수, 연도별 판매액·1등 당첨금, 홀짝·합계 분포, 함께 나온 번호 쌍 통계.", body)
 
 

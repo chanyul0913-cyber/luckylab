@@ -85,6 +85,16 @@ h2{font-size:18px;margin:0 0 4px;letter-spacing:-.02em}
 table.rep{margin-top:6px}
 table.rep td,table.rep th{text-align:left;vertical-align:middle}
 table.rep .ball{width:28px;height:28px;font-size:12px}
+/* 통계 대시보드: 기간 선택 버튼·정렬 표 */
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.seg button{font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink2);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.sortable{min-width:520px;font-variant-numeric:tabular-nums}
+table.sortable th button{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;cursor:pointer;white-space:nowrap}
+table.sortable th button::after{content:" ↕";color:var(--muted);font-weight:400}
+table.sortable th[aria-sort="descending"] button::after{content:" ↓";color:var(--brand)}
+table.sortable th[aria-sort="ascending"] button::after{content:" ↑";color:var(--brand)}
 .btn{display:inline-block;font-weight:700;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--card);border-radius:10px;padding:9px 16px}
 .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
 .cta p{margin:0 0 10px}
@@ -98,10 +108,12 @@ table.rep .ball{width:28px;height:28px;font-size:12px}
 .yrlinks a{min-width:46px;text-align:center;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;color:var(--ink2);text-decoration:none;font-variant-numeric:tabular-nums}
 .yrlinks a:hover{border-color:var(--brand);color:var(--brand)}
 .card h3 small{font-weight:500;color:var(--muted)}
-svg.sv{display:block;width:100%;height:auto;margin-top:10px}
+svg.sv{display:block;width:100%;margin-top:10px}
 svg.sv rect{fill:var(--bar)}
 svg.sv rect:hover{fill:var(--accent)}
 svg.sv text{fill:var(--muted);font-size:14px;text-anchor:middle}
+.svx{position:relative;height:20px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.svx span{position:absolute;top:2px;transform:translateX(-50%);white-space:nowrap}
 svg.sv line{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:6 4}
 .doc h1{font-size:24px;margin-bottom:8px}
 .doc h2{font-size:17px;margin:24px 0 6px}

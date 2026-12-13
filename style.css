@@ -85,10 +85,7 @@ h2{font-size:18px;margin:0 0 4px;letter-spacing:-.02em}
 table.rep{margin-top:6px}
 table.rep td,table.rep th{text-align:left;vertical-align:middle}
 table.rep .ball{width:28px;height:28px;font-size:12px}
-/* 모아서 뽑기 선택 */
-.focusOpt{display:block;margin:0 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;line-height:1.5}
-.focusOpt input{width:18px;height:18px;vertical-align:-3px;margin:0 4px 0 0;accent-color:var(--brand)}
-.focusOpt small{display:block;color:var(--ink2);margin-top:2px}
+/* 모아서 뽑기 비교 표 */
 #focusBox{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--bg)}
 #focusBox table{margin:8px 0}
 /* 통계 대시보드: 기간 선택 버튼·정렬 표 */

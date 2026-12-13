@@ -21,7 +21,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 VER = sys.argv[2] if len(sys.argv) > 2 else ""
 SITE = "https://chanyul0913-cyber.github.io/luckylab/"
 REPO = "https://github.com/chanyul0913-cyber/luckylab"
-TODAY_RULES = "2026년 12월 5일"   # 약관·개인정보처리방침 시행일 (내용을 바꾸면 날짜도 바꿈)
+TODAY_RULES = "2026년 12월 13일"   # 약관·개인정보처리방침 시행일 (내용을 바꾸면 날짜도 바꿈)
 PRETENDARD = ('<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/'
               'pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" '
               'crossorigin="anonymous" referrerpolicy="no-referrer">')
@@ -513,6 +513,7 @@ def doc_pages():
 <li>용지 가로줄 한 줄에 4개 이상 또는 6개가 모두 다른 줄, 세로줄 한 줄에 4개 이상</li>
 <li>3의 배수 5개 이상, 5의 배수 4개 이상, 직전 회차와 3개 이상 겹침</li>
 </ul>
+<p>여러 게임을 뽑을 때는 기본으로 게임끼리 3개 이상 겹치지 않게 넓게 퍼뜨립니다. '모아서 뽑기'를 켜면 앞 게임들 번호로 10~15개 묶음을 만들어 모든 게임을 그 안에서 고릅니다(게임끼리 4개까지 겹침). 어느 쪽이든 한 줄의 1등 확률은 같고, 맞는 모양(여러 줄에 흩어짐 ↔ 한 줄에 몰림)만 달라집니다. 첫 화면에서 두 방식을 지난 회차로 비교한 모의 실험 결과를 볼 수 있습니다.</p>
 
 <h2>6. 재미용 기능</h2>
 <p>사주 오행형, 만세력형, 유명인사주형, 별자리형, 점성술형과 '이번 주 화제의 전략 TOP3'는 <b>통계적 근거가 없는 오락 기능</b>입니다. 백테스트 성적은 똑같이 공개합니다.</p>
@@ -553,6 +554,7 @@ def doc_pages():
 <tr><td>생년월일·태어난 시간·이름(선택)</td><td>사주·별자리 전략 계산 (입력한 경우만)</td></tr>
 <tr><td>내 사주 목록</td><td>가족·친구 사주 불러오기 (입력한 경우만)</td></tr>
 <tr><td>최근 뽑은 번호(최대 20개)</td><td>당첨 확인 때 불러오기</td></tr>
+<tr><td>모아서 뽑기 켬·끔</td><td>다음 방문 때 같은 방식으로 뽑기</td></tr>
 <tr><td>바탕 밝게·어둡게 선택</td><td>다음 방문 때 같은 바탕으로 보이기</td></tr>
 <tr><td>계산 결과 저장본</td><td>백테스트·시뮬레이션 결과를 다시 계산하지 않기 위한 저장</td></tr>
 </table>

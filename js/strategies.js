@@ -101,7 +101,7 @@ console.assert(GROUPS.flatMap(g => g[1]).sort().join() === SKEYS.slice().sort().
 const optHtml = sel => GROUPS.map(([g, ks]) => `<optgroup label="${g}">`
   + ks.map(k => `<option value="${k}"${k === sel ? " selected" : ""}>${optLabel(k)}</option>`).join("") + "</optgroup>").join("");
 $("stratHelp").innerHTML = GROUPS.map(([g, ks]) => `<b style="color:var(--accent-text)">${g}</b><br>` + ks.map(k => `<b>${optLabel(k)}</b> — ${STRATS[k][1]}`).join("<br>")).join("<br><br>") + "<br>"
-  + "<br>모든 전략에 공통으로, 1~31만으로 된 조합·세 번호 연속·등차수열·한 구간 몰림·역대 1등 조합을 거르고 게임끼리 3개 이상 겹치지 않게 합니다.<br><b>추가 제외 규칙</b> — 합성수 5개 이상 · 공 색상 5가지가 모두 들어간 조합 · 소수 0개 또는 5개 이상 · 용지 가로줄(1~7, 8~14 …) 한 줄에 4개 이상이거나 6개가 모두 다른 줄인 조합 · 용지 세로줄(1·8·15 …) 한 줄에 4개 이상 · 3의 배수 5개 이상 · 5의 배수 4개 이상 · 직전 회차 번호(이월수) 3개 이상. 이 규칙들은 취향에 따른 필터이며 1등 확률을 바꾸지 않습니다.";
+  + "<br>모든 전략에 공통으로, 1~31만으로 된 조합·세 번호 연속·등차수열·한 구간 몰림·역대 1등 조합을 거르고 게임끼리 3개 이상 겹치지 않게 합니다('🎯 모아서 뽑기'를 켜면 모든 게임을 번호 10~15개 묶음 안에서 고르고, 게임끼리 4개까지 겹칠 수 있습니다).<br><b>추가 제외 규칙</b> — 합성수 5개 이상 · 공 색상 5가지가 모두 들어간 조합 · 소수 0개 또는 5개 이상 · 용지 가로줄(1~7, 8~14 …) 한 줄에 4개 이상이거나 6개가 모두 다른 줄인 조합 · 용지 세로줄(1·8·15 …) 한 줄에 4개 이상 · 3의 배수 5개 이상 · 5의 배수 4개 이상 · 직전 회차 번호(이월수) 3개 이상. 이 규칙들은 취향에 따른 필터이며 1등 확률을 바꾸지 않습니다.";
 $("gameCount").innerHTML = Array.from({ length: 10 }, (_, i) => `<option${i === 4 ? " selected" : ""}>${i + 1}</option>`).join("");
 $("allStrat").innerHTML = `<option value="">게임별로 고르기</option><option value="__saju">🔮 내 사주 맞춤 배분</option><option value="__top3">🏆 이번 주 화제의 전략 TOP3</option>` + optHtml("");
 
@@ -207,6 +207,60 @@ function btRanking() {
   if (!BT.deep && dl && dl.h3 != null) c.push({ k: "deep", r3: dl.h3 / dl.n, mean: dl.hit / dl.n, recent: true });
   return c.sort((a, b) => b.r3 - a.r3 || b.mean - a.mean).slice(0, 10); // 게임 수(최대 10)만큼 1~10위
 }
+// 모아서 뽑기(2026-12-13 사용자 요청): 앞 게임들의 번호로 '묶음'(게임 수에 따라 10~15개)을 만들고, 모든 게임을 그 안에서 다시 고름.
+// 각 게임은 원래 전략 번호 중 묶음에 든 것을 최대한 살림. 제외 규칙(okShape)은 그대로, 게임끼리는 4개까지만 겹침.
+// 한 줄의 1등 확률은 바뀌지 않음 — 당첨번호가 묶음 안에 들면 한 줄에 몰려 맞고, 아니면 모든 줄이 함께 빗나감
+const focusSize = g => Math.min(15, Math.max(10, 7 + g));
+function focusGames(list, R, c = LIVE) {
+  const K = focusSize(list.length), pool = [];
+  for (const s of list) for (const x of s) if (pool.length < K && !pool.includes(x)) pool.push(x);
+  const games = [];
+  for (const o of list) {
+    const keep0 = o.filter(x => pool.includes(x)); let s = null;
+    for (let t = 0; t < 3000 && !s; t++) {
+      const keep = shuffle(keep0, R).slice(0, t < 30 ? keep0.length : Math.floor(R() * (keep0.length + 1)));
+      const cand = keep.concat(shuffle(pool.filter(x => !keep.includes(x)), R).slice(0, 6 - keep.length)).sort((a, b) => a - b);
+      if (okShape(cand, c) && games.every(p => p.filter(x => cand.includes(x)).length <= 4)) s = cand;
+    }
+    games.push(s || o.slice()); // 묶음 안에서 규칙에 맞는 조합을 못 찾으면 원래 게임 그대로 (거의 없음)
+  }
+  return { pool: pool.slice().sort((a, b) => a - b), games };
+}
+// 모아서 뽑기 모의 실험: 무작위 5게임을 '넓게 퍼뜨리기(기본)'와 '모아서 뽑기'로 각각 만들어 지난 회차 결과에 맞춰 봄 (고정 난수 → 늘 같은 결과)
+let focusSimRes = null;
+function runFocusSim() {
+  const box = $("focusBox"); box.hidden = !$("focusMode").checked;
+  if (box.hidden || focusSimRes === "busy") return;
+  if (focusSimRes) return showFocusSim();
+  focusSimRes = "busy"; box.textContent = "지난 회차로 모의 실험 중…";
+  const G = 5, mk = () => ({ rd: 0, lines: 0, hit: 0, l3: 0, b3: 0, b4: 0, all6: 0 }), acc = { s: mk(), f: mk() };
+  const tally = (a, gs, win) => { const h = gs.map(s => s.filter(x => win.has(x)).length);
+    a.rd++; a.lines += gs.length; a.hit += h.reduce((x, y) => x + y, 0); a.l3 += h.filter(x => x >= 3).length;
+    a.b3 += Math.max(...h) >= 3; a.b4 += Math.max(...h) >= 4; a.all6 += [...win].every(x => gs.some(s => s.includes(x))); };
+  let i = D.findIndex(d => d.no >= BT_START);
+  const step = () => {
+    for (const end = Math.min(N, i + 120); i < end; i++) {
+      const R = rng(D[i].no * 7919 + 13), win = new Set(D[i].n), sp = [];
+      for (let g = 0; g < G; g++) { let s, t = 0; do s = pick6(R); while (++t < 5000 && (!okShape(s) || sp.some(p => p.filter(x => s.includes(x)).length > 2))); sp.push(s); }
+      tally(acc.s, sp, win); tally(acc.f, focusGames(sp, R).games, win);
+    }
+    if (i < N) setTimeout(step, 0); else { focusSimRes = acc; showFocusSim(); }
+  };
+  step();
+}
+function showFocusSim() {
+  const { s, f } = focusSimRes, pc = (a, b) => (a / b * 100).toFixed(2) + "%", row = (t, a, b) => `<tr><td>${t}</td><td>${a}</td><td>${b}</td></tr>`;
+  $("focusBox").innerHTML = `<details><summary>지난 회차로 두 방식 비교해 보기</summary>무작위 5게임을 두 방식으로 만들어 제${BT_START}회~제${LAST.no}회 ${s.rd.toLocaleString()}회 결과에 맞춰 봤습니다(제외 규칙은 지금 기준).
+    <table class="rep"><tr><th>항목</th><th>넓게 퍼뜨리기(기본)</th><th>모아서 뽑기</th></tr>`
+    + row("한 줄 평균 일치", (s.hit / s.lines).toFixed(3) + "개", (f.hit / f.lines).toFixed(3) + "개")
+    + row("3개 이상 맞은 줄", pc(s.l3, s.lines), pc(f.l3, f.lines))
+    + row("5게임 중 한 줄이라도 3개+", pc(s.b3, s.rd), pc(f.b3, f.rd))
+    + row("한 줄에 4개 이상 맞은 회차", s.b4 + "회", f.b4 + "회")
+    + row("당첨번호 6개가 5게임 안에 다 있던 회차", s.all6 + "회", f.all6 + "회")
+    + `</table>한 줄씩 보면 두 방식의 성적은 사실상 같습니다(줄마다 1등 확률이 똑같기 때문). 모아서 뽑기는 '여러 줄에 흩어져 맞는 일'이 줄고, 대신 맞을 땐 한 줄에 몰리고 빗나갈 땐 모든 줄이 함께 빗나갑니다.</details>`;
+}
+$("focusMode").onchange = () => { try { localStorage.setItem("lottoFocus", $("focusMode").checked ? "1" : "0"); } catch {} runFocusSim(); };
+try { if (localStorage.getItem("lottoFocus") === "1") { $("focusMode").checked = true; (window.requestIdleCallback || setTimeout)(runFocusSim); } } catch {} // 지난번 선택 기억(이 기기에만)
 function generate() {
   const seed = (Math.random() * 2 ** 31) | 0; current = [];
   const ranking = choice.includes("btop") ? btRanking() : [];
@@ -231,10 +285,16 @@ function generate() {
     const R = k === "quantum" ? cryptoR : rng(seed + i * 7919);
     let s, tries = 0;
     do s = fn(R, undefined, i); while (++tries < 5000 && (!okShape(s) || current.some(c => c.s.filter(x => s.includes(x)).length > 2)));
-    current.push({ name, s });
+    current.push({ name, s, k, i });
+  });
+  const focus = $("focusMode").checked && current.length >= 2;
+  if (focus) { const f = focusGames(current.map(c => c.s), rng(seed + 104729)); current.forEach((c, j) => c.s = f.games[j]);
+    $("poolNote").innerHTML = `🎯 <b>모아서 뽑기</b> · 이번 묶음 번호 ${f.pool.length}개: ${f.pool.join(" ")} — 모든 게임을 이 안에서 골랐습니다. 한 줄의 1등 확률은 그대로이고, 맞을 때 한 줄에 몰리기 쉬운 방식입니다.`; }
+  else $("poolNote").innerHTML = "";
+  current.forEach(({ name, s, k, i }) => {
     const odd = s.filter(x => x % 2).length;
     $("res" + i).innerHTML = s.map(ball).join("");
-    $("why" + i).innerHTML = `<b>${name}</b> · 합 ${s.reduce((a, b) => a + b, 0)} · 홀짝 ${odd}:${6 - odd}`
+    $("why" + i).innerHTML = `<b>${name}</b>${focus ? " (묶음 안에서)" : ""} · 합 ${s.reduce((a, b) => a + b, 0)} · 홀짝 ${odd}:${6 - odd}`
       + (k === "saju" ? ` · 오행 ${s.map(numOh).join("")}` : "")
       + (k === "astro" ? ` · 수비 ${s.map(dr).join("")}` : "")
       + (k === "zodiac" ? ` · 별자리 ${s.map(x => SIGNS[(x - 1) % 12][1]).join("")}` : "")
@@ -242,6 +302,7 @@ function generate() {
       + (k === "celeb" ? (() => { const p = celebPlan(), t = p.top[Math.min(i, p.top.length - 1)];
           return ` · ${drawDate.getMonth() + 1}/${drawDate.getDate()} 토요일 운세 ${Math.min(i, p.top.length - 1) + 1}위 ${t.name}(${t.r.grade}, 재물+${t.r.wealth}) 사주로 뽑음`; })() : "");
   });
+  current = current.map(({ name, s }) => ({ name, s }));
   $("copy").disabled = !current.length;
   $("share").disabled = !current.length;
   saveMine();

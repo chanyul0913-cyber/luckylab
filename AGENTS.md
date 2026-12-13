@@ -60,6 +60,7 @@
   - '전체 전략'의 특별 항목: `__saju`(내 사주 맞춤 배분, `applySajuPlan`), `__top3`(이번 주 화제의 전략 TOP3, `applyTop3`·`top3Plan(n)`: 세 순위표 — 백테스트 3+ 순 · 최근 50회 평균 순(`recent50`, 캐시엔 `rc`) · 추첨 시각 강한 오행 순의 `OH_STRATS` — 를 1→2→3→1… 번갈아 다음 순위로, 반복 없이 게임 수만큼. 모자라면 `__none` 게임은 비움). TOP3는 재미용이라 '확률 높음'이라고 쓰지 않는다.
   - `PROFILE`(saju·zodiac·astro)은 내 정보 저장이 필요한 전략. `btop`(백테스트형)은 자체 함수 없이 순위 1~10위 전략으로 연결.
   - 모든 전략은 누를 때마다 새 번호(고정 시드 없음). 게임끼리 3개 이상 겹치지 않게 다시 뽑음.
+  - **모아서 뽑기**(`#focusMode`, 2026-12-13 사용자 요청 — 당첨번호 6개가 5게임에 흩어져 다 있었던 일이 두 번): 위처럼 뽑은 뒤 `focusGames`가 앞 게임 번호로 묶음(`focusSize`: 게임 수+7, 10~15개)을 만들고 모든 게임을 그 안에서 다시 고름(원래 번호 중 묶음에 든 것 우선, `okShape` 유지, 게임끼리 4개까지 겹침). 1등 확률을 올린다고 쓰지 않는다 — '맞을 때 한 줄에 몰림, 빗나갈 땐 함께 빗나감'으로 설명. `runFocusSim`이 무작위 5게임으로 두 방식을 지난 회차에 맞춘 모의 실험(고정 난수)을 켤 때 한 번 계산해 접힌 표로 보여 줌. 켬·끔은 localStorage `lottoFocus`.
 - 섞기는 `shuffle(a, R)`(피셔-예이츠)만 쓴다. `sort(() => R() - .5)`는 브라우저에 따라 결과가 달라져 금지.
 - 백테스트: `runBacktest` → `BT[키]`, 101회부터 매 회차 그 이전 데이터만 사용. `computeMeta`가 백테스트형 자체 성적 계산(회차마다 1~10위로 1게임씩).
   - 유의성 z는 `btZ`: 같은 회차 게임끼리는 독립이 아니므로 `finishBT`가 모은 회차별 일치 합계의 분산(`rd`·`ss`, 캐시에도 저장)으로 계산. 회차별 기록이 없을 때만 독립 게임 공식(분산 0.8·39/45·39/44).
@@ -71,7 +72,7 @@
 - 백테스트 결과는 localStorage(`lottoBT`)에 캐시된다. **전략·제외 규칙·점수 계산을 바꿨으면 `BT_CACHE_VER`를 반드시 1 올려** 지난 캐시를 무효화한다(안 올리면 옛 성적이 그대로 보인다).
 - 외부 파일(`lunar.js`, Pretendard CSS)은 `integrity`(sha384 지문)로 위조를 막는다. **버전을 바꾸면 지문을 새로 계산**해야 한다(`curl -s 주소 | openssl dgst -sha384 -binary | openssl base64 -A`). 틀리면 그 파일이 막혀 사주 기능·글꼴이 꺼진다. 워커의 `importScripts`는 지문을 못 붙여 그대로.
 - 사주 계산: 외부 라이브러리 `lunar-javascript@1.7.7`(jsdelivr). 시간 30분 보정(서울 경도). 인터넷이 없으면 사주·만세력·유명인사주형만 꺼지고 나머지는 동작해야 함.
-- 저장: 브라우저 localStorage만 사용(`lottoSaju`, `lottoSajuList`, `lottoMine`, 바탕 선택 `lottoTheme`, 계산 저장용 `lottoBT`·`lottoPairSim`).
+- 저장: 브라우저 localStorage만 사용(`lottoSaju`, `lottoSajuList`, `lottoMine`, 바탕 선택 `lottoTheme`, 모아서 뽑기 `lottoFocus`, 계산 저장용 `lottoBT`·`lottoPairSim`).
 - 첫 화면 속도: 열 때 도는 계산은 가볍게. 쌍 동시출현 무작위 시뮬레이션은 회차 수별로 `lottoPairSim`에 저장, 유명인 운세 순위(`renderCelebRank`)는 화면을 띄운 뒤 남는 시간(`requestIdleCallback`)에 계산. 확인은 스크립트별 실행 시간을 재서 한다. 서버로 개인정보를 보내지 않는다.
 - 서비스 워커는 배포된 사이트(https)에서만 등록된다. localhost·file://에서는 꺼져 있으니 개발 시 캐시 걱정 불필요.
 

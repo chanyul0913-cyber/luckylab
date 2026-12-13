@@ -76,6 +76,7 @@ document.addEventListener("DOMContentLoaded",sync)})();</script>
       <li><b>게임 수</b>를 고릅니다 (1~10게임).</li>
       <li>게임마다 <b>전략</b>을 고릅니다. 모든 게임을 같은 전략으로 하려면 <b>'전체 전략'</b>에서 고르세요.</li>
       <li><b>[번호 뽑기]</b>를 누릅니다. 다시 누르면 새 번호가 나옵니다.</li>
+      <li>번호가 여러 줄에 흩어져 맞는 게 아깝다면 <b>🎯 모아서 뽑기</b>를 켜세요. 모든 게임을 번호 10~15개 묶음 안에서 골라, 맞을 땐 한 줄에 몰리고 빗나갈 땐 함께 빗나갑니다. 한 줄의 1등 확률은 똑같습니다.</li>
       <li><b>[번호 복사]</b>로 번호를 복사해 메모나 카톡에 붙여 넣을 수 있습니다.</li>
       <li><b>[카톡 공유]</b>를 누르면 공유창이 열려 번호와 사이트 주소를 카톡으로 바로 보낼 수 있습니다. 공유창이 없는 컴퓨터에서는 번호+주소가 복사됩니다.</li>
     </ol>
@@ -162,7 +163,10 @@ document.addEventListener("DOMContentLoaded",sync)})();</script>
       <label class="inl">게임 수 <select id="gameCount"></select></label>
       <label class="inl">전체 전략 <select id="allStrat"></select></label>
     </div>
+    <label class="focusOpt"><input type="checkbox" id="focusMode"> <b>🎯 모아서 뽑기</b> <small>모든 게임을 번호 10~15개 묶음 안에서 골라, 맞을 때 한 줄에 몰리게 합니다 (1등 확률은 그대로)</small></label>
+    <div id="focusBox" class="note" hidden></div>
     <p class="note" id="planNote" style="margin:0 0 6px"></p>
+    <p class="note" id="poolNote" style="margin:0 0 6px"></p>
     <div id="sets"></div>
     <div class="row" style="margin-top:8px">
       <button class="primary" id="again">번호 뽑기</button>

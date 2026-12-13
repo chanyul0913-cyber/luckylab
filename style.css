@@ -85,6 +85,12 @@ h2{font-size:18px;margin:0 0 4px;letter-spacing:-.02em}
 table.rep{margin-top:6px}
 table.rep td,table.rep th{text-align:left;vertical-align:middle}
 table.rep .ball{width:28px;height:28px;font-size:12px}
+/* 모아서 뽑기 선택 */
+.focusOpt{display:block;margin:0 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;line-height:1.5}
+.focusOpt input{width:18px;height:18px;vertical-align:-3px;margin:0 4px 0 0;accent-color:var(--brand)}
+.focusOpt small{display:block;color:var(--ink2);margin-top:2px}
+#focusBox{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--bg)}
+#focusBox table{margin:8px 0}
 /* 통계 대시보드: 기간 선택 버튼·정렬 표 */
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
 .seg button{font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink2);cursor:pointer}
@@ -190,6 +196,8 @@ select,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .quick h2{margin-bottom:10px}
 .qbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:480px){.qbtns{grid-template-columns:1fr}}
+/* 휴대폰에서 추천 번호 6개가 한 줄에 다 들어가게 (전엔 5개 + 1개로 줄이 나뉨) */
+@media (max-width:480px){#sets .balls{gap:4px;flex-wrap:nowrap}#sets .balls .ball{width:min(34px,calc((100% - 20px) / 6));height:auto;aspect-ratio:1;font-size:14px}}
 button.big{font-size:17px;padding:16px 12px;border-radius:12px}
 button.alt{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .linkish{border:0;background:none;color:var(--ink2);padding:10px 0 0;font-size:14px;text-decoration:underline}

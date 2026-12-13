@@ -102,7 +102,7 @@ const optHtml = sel => GROUPS.map(([g, ks]) => `<optgroup label="${g}">`
   + ks.map(k => `<option value="${k}"${k === sel ? " selected" : ""}>${optLabel(k)}</option>`).join("") + "</optgroup>").join("")
   + `<optgroup label="번호 모으기"><option value="__focus"${sel === "__focus" ? " selected" : ""}>🎯 모아서 뽑기</option></optgroup>`; // 전략이 아니라 다른 게임 번호를 모으는 방식이라 STRATS·백테스트에는 없음
 $("stratHelp").innerHTML = GROUPS.map(([g, ks]) => `<b style="color:var(--accent-text)">${g}</b><br>` + ks.map(k => `<b>${optLabel(k)}</b> — ${STRATS[k][1]}`).join("<br>")).join("<br><br>") + "<br>"
-  + "<br>모든 전략에 공통으로, 1~31만으로 된 조합·세 번호 연속·등차수열·한 구간 몰림·역대 1등 조합을 거르고 게임끼리 3개 이상 겹치지 않게 합니다.<br><br><b>🎯 모아서 뽑기</b> — 다른 게임들이 뽑은 번호를 모아 10~15개 묶음을 만들고, 이 게임은 그 묶음 안에서 6개를 고릅니다(다른 게임과 4개까지 겹칠 수 있음). 여러 줄에 흩어져 맞는 대신 한 줄에 몰려 맞게 하려는 방식이며, 한 줄의 1등 확률은 다른 전략과 똑같습니다. 모든 게임을 모아서 뽑기로 고르면 무작위 번호로 묶음을 만듭니다.<br><b>추가 제외 규칙</b> — 합성수 5개 이상 · 공 색상 5가지가 모두 들어간 조합 · 소수 0개 또는 5개 이상 · 용지 가로줄(1~7, 8~14 …) 한 줄에 4개 이상이거나 6개가 모두 다른 줄인 조합 · 용지 세로줄(1·8·15 …) 한 줄에 4개 이상 · 3의 배수 5개 이상 · 5의 배수 4개 이상 · 직전 회차 번호(이월수) 3개 이상. 이 규칙들은 취향에 따른 필터이며 1등 확률을 바꾸지 않습니다.";
+  + "<br>모든 전략에 공통으로, 1~31만으로 된 조합·세 번호 연속·등차수열·한 구간 몰림·역대 1등 조합을 거르고 게임끼리 3개 이상 겹치지 않게 합니다.<br><br><b>🎯 모아서 뽑기</b> — 다른 게임과 상관없이 무작위로 10~15개 번호 묶음을 만들고, 모아서 뽑기를 고른 게임들은 모두 이 묶음 안에서 6개씩 고릅니다(서로 4개까지 겹칠 수 있음). 여러 줄에 흩어져 맞는 대신 한 줄에 몰려 맞게 하려는 방식이며, 한 줄의 1등 확률은 다른 전략과 똑같습니다. 한 게임만 고르면 묶음이 하나뿐이라 무작위 혼합형과 거의 같고, 2게임 이상 고를 때 '모으는' 효과가 납니다.<br><b>추가 제외 규칙</b> — 합성수 5개 이상 · 공 색상 5가지가 모두 들어간 조합 · 소수 0개 또는 5개 이상 · 용지 가로줄(1~7, 8~14 …) 한 줄에 4개 이상이거나 6개가 모두 다른 줄인 조합 · 용지 세로줄(1·8·15 …) 한 줄에 4개 이상 · 3의 배수 5개 이상 · 5의 배수 4개 이상 · 직전 회차 번호(이월수) 3개 이상. 이 규칙들은 취향에 따른 필터이며 1등 확률을 바꾸지 않습니다.";
 $("gameCount").innerHTML = Array.from({ length: 10 }, (_, i) => `<option${i === 4 ? " selected" : ""}>${i + 1}</option>`).join("");
 $("allStrat").innerHTML = `<option value="">게임별로 고르기</option><option value="__saju">🔮 내 사주 맞춤 배분</option><option value="__top3">🏆 이번 주 화제의 전략 TOP3</option>` + optHtml("");
 
@@ -209,8 +209,8 @@ function btRanking() {
   if (!BT.deep && dl && dl.h3 != null) c.push({ k: "deep", r3: dl.h3 / dl.n, mean: dl.hit / dl.n, recent: true });
   return c.sort((a, b) => b.r3 - a.r3 || b.mean - a.mean).slice(0, 10); // 게임 수(최대 10)만큼 1~10위
 }
-// 모아서 뽑기(2026-12-13 사용자 요청): 게임별 전략 목록의 '🎯 모아서 뽑기'(__focus). 다른 게임 번호로 '묶음'(게임 수에 따라 10~15개)을
-// 만들고 그 게임은 묶음 안에서 6개를 고름. 제외 규칙(okShape)은 그대로, 다른 게임과는 4개까지만 겹침.
+// 모아서 뽑기(2026-12-13 사용자 요청): 게임별 전략 목록의 '🎯 모아서 뽑기'(__focus). 다른 게임과 상관없이 무작위 '묶음'(모아서 뽑기 게임 수에 따라 10~15개)을
+// 만들고 모아서 뽑기 게임들은 모두 그 안에서 6개를 고름(사용자 요청으로 다른 게임 번호는 재료로 안 씀). 제외 규칙(okShape)은 그대로, 다른 게임과는 4개까지만 겹침.
 // 한 줄의 1등 확률은 바뀌지 않음 — 당첨번호가 묶음 안에 들면 한 줄에 몰려 맞고, 아니면 함께 빗나감
 const focusSize = g => Math.min(15, Math.max(10, 7 + g));
 function focusPool(base, g, R, c = LIVE) { // 다른 게임 번호 순서대로 모으고, 모자라면 무작위 게임으로 채움
@@ -272,7 +272,7 @@ function generate() {
   choice.forEach((k0, i) => {
     let k = k0, label = "";
     if (k0 === "__none") { $("res" + i).innerHTML = ""; $("why" + i).innerHTML = `<b>이번 주 화제의 전략</b> · ${i + 1}게임에 배정할 전략이 없습니다(지금 고를 수 있는 전략을 모두 썼어요).`; return; }
-    if (k0 === "__focus") { current.push({ name: "🎯 모아서 뽑기", s: null, k: k0, i }); return; } // 다른 게임을 다 뽑은 뒤 아래에서
+    if (k0 === "__focus") { current.push({ name: "🎯 모아서 뽑기", s: null, k: k0, i }); return; } // 다른 게임을 다 뽑은 뒤 아래에서(겹침 검사 때문에 순서만 뒤)
     if (k0 === "btop") {
       if (!ranking.length) { $("res" + i).innerHTML = ""; $("why" + i).innerHTML = "<b>백테스트형</b> · 백테스트를 계산 중입니다. 잠시 후 다시 누르세요."; return; }
       const j = btIdx++, r = ranking[j]; // N번째 백테스트형 게임 = N위 전략 (반복 없음)
@@ -294,9 +294,9 @@ function generate() {
   });
   const fg = current.filter(c => c.k === "__focus");
   if (fg.length) {
-    const R = rng(seed + 104729), used = current.filter(c => c.s).map(c => c.s), pool = focusPool(used, current.length, R);
+    const R = rng(seed + 104729), used = current.filter(c => c.s).map(c => c.s), pool = focusPool([], fg.length, R); // 다른 게임 번호는 쓰지 않음
     for (const c of fg) { c.s = focusPick(pool, [], used, R); if (c.s) used.push(c.s); }
-    $("poolNote").innerHTML = `🎯 <b>모아서 뽑기 묶음</b> ${pool.length}개: ${pool.join(" ")} — ${used.length > fg.length ? "다른 게임 번호를 모아 만들었습니다." : "무작위 번호로 만들었습니다."} 한 줄의 1등 확률은 다른 전략과 같습니다.`;
+    $("poolNote").innerHTML = `🎯 <b>모아서 뽑기 묶음</b> ${pool.length}개: ${pool.join(" ")} — 다른 게임과 상관없이 무작위로 만들고, ${fg.length > 1 ? `모아서 뽑기 ${fg.length}게임을 모두 이 안에서 골랐습니다.` : "이 안에서 골랐습니다(2게임 이상 고르면 한 줄에 몰리는 효과가 납니다)."} 한 줄의 1등 확률은 다른 전략과 같습니다.`;
   } else $("poolNote").innerHTML = "";
   current = current.filter(c => c.s || ($("res" + c.i).innerHTML = "", $("why" + c.i).innerHTML = "<b>🎯 모아서 뽑기</b> · 묶음 안에서 규칙에 맞는 조합을 찾지 못했습니다. 다시 눌러 주세요.", false));
   current.forEach(({ name, s, k, i }) => {

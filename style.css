@@ -87,6 +87,13 @@ h2{font-size:18px;margin:0 0 4px;letter-spacing:-.02em}
 table.rep{margin-top:6px}
 table.rep td,table.rep th{text-align:left;vertical-align:middle}
 table.rep .ball{width:28px;height:28px;font-size:12px}
+/* 용지 모양으로 보기 */
+#slip{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:8px}
+.slipG{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.slipG small{font-weight:500;color:var(--ink2)}
+.slipG div{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+.slipG i{font-style:normal;font-size:13px;line-height:28px;text-align:center;border:1px solid var(--line);border-radius:5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.slipG i.on{background:var(--ink);border-color:var(--ink);color:var(--card);font-weight:800}
 /* 모아서 뽑기 비교 표 */
 #focusBox{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--bg)}
 #focusBox table{margin:8px 0}

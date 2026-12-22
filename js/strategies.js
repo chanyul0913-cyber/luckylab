@@ -296,7 +296,7 @@ function showFocusSim() {
 }
 function generate() {
   if ((fixed.size || banned.size) && !fixPossible()) {
-    current = []; $("copy").disabled = $("share").disabled = $("bought").disabled = true; $("poolNote").innerHTML = "";
+    current = []; renderSlip(); $("copy").disabled = $("share").disabled = $("bought").disabled = true; $("poolNote").innerHTML = "";
     choice.forEach((_, i) => { $("res" + i).innerHTML = ""; $("why" + i).innerHTML = i ? "" : "<b>고정수·제외수를 바꿔 주세요.</b> 지금 고른 번호로는 제외 규칙(연속 번호·구간 몰림 등)을 지키는 조합이 나오지 않습니다."; });
     return;
   }
@@ -349,6 +349,7 @@ function generate() {
           return ` · ${drawDate.getMonth() + 1}/${drawDate.getDate()} 토요일 운세 ${Math.min(i, p.top.length - 1) + 1}위 ${t.name}(${t.r.grade}, 재물+${t.r.wealth}) 사주로 뽑음`; })() : "");
   });
   current = current.map(({ name, s }) => ({ name, s }));
+  renderSlip();
   $("copy").disabled = !current.length;
   $("share").disabled = $("bought").disabled = !current.length;
   saveMine();
@@ -365,6 +366,11 @@ function renderCelebRank() {
     + `<br>점수는 SAJOO식 오늘의 운세 계산(총점+재물운)이며, 번호 추천 시 누르는 순간마다 이 순위대로 게임에 배정됩니다.`;
 }
 $("again").onclick = generate;
+// 종이 용지와 같은 배열(가로 7칸)로 칠할 칸을 보여 줌. 용지 한 장은 A~E 5게임
+function renderSlip() {
+  $("slipBox").hidden = !current.length;
+  $("slip").innerHTML = current.map(({ s }, i) => `<div class="slipG" role="img" aria-label="${i > 4 ? "둘째 장 " : ""}${"ABCDE"[i % 5]}게임: ${s.join(", ")}"><b>${"ABCDE"[i % 5]}${current.length > 5 ? ` <small>${i > 4 ? "둘째" : "첫째"} 장</small>` : ""}</b><div>${NUMS.map(x => `<i${s.includes(x) ? ' class="on"' : ""}>${x}</i>`).join("")}</div></div>`).join("");
+}
 const shareText = () => `로또 6/45 제${NEXT}회 분석 조합\n` + current.map((c, i) => `${i + 1}. ${c.s.join(" ")} (${c.name})`).join("\n");
 function copyText(t) { // 클립보드 API가 막힌 환경을 위한 옛 방식 복사
   const ta = document.createElement("textarea");

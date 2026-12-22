@@ -82,6 +82,7 @@ document.addEventListener("DOMContentLoaded",sync)})();</script>
       <li>번호가 여러 줄에 흩어져 맞는 게 아깝다면 게임 전략 목록 맨 아래의 <b>🎯 모아서 뽑기</b>를 고르세요. 다른 게임과 상관없이 10~15개 번호 묶음을 만들고, 모아서 뽑기를 고른 게임들을 모두 그 안에서 뽑아 맞을 땐 한 줄에 몰리게 합니다(2게임 이상 고를 때 효과). 한 줄의 1등 확률은 똑같습니다.</li>
       <li>꼭 넣고 싶은 번호나 빼고 싶은 번호가 있으면 <b>고정수·제외수</b>를 펼쳐 번호를 누르세요(한 번 = 고정, 두 번 = 제외, 세 번 = 해제). 모든 전략에 적용되고, 화면을 새로 열면 해제됩니다.</li>
       <li>모아서 뽑기를 고르면 <b>'지난 회차로 두 방식 비교해 보기'</b>가 나옵니다. 눌러 보면 일반 전략과 모아서 뽑기를 지난 회차로 비교한 결과를 볼 수 있습니다.</li>
+      <li>판매점에서 용지에 직접 칠하려면 번호를 뽑은 뒤 버튼 아래의 <b>'🖍️ 용지 모양으로 보기'</b>를 펼치세요. 종이 용지와 같은 자리에 칠할 칸이 진하게 나옵니다. 용지 한 장에는 5게임(A~E)이 들어가고, 6게임부터는 둘째 장으로 나옵니다.</li>
       <li><b>[번호 복사]</b>로 번호를 복사해 메모나 카톡에 붙여 넣을 수 있습니다.</li>
       <li><b>[카톡 공유]</b>를 누르면 공유창이 열려 번호와 사이트 주소를 카톡으로 바로 보낼 수 있습니다. 공유창이 없는 컴퓨터에서는 번호+주소가 복사됩니다.</li>
     </ol>
@@ -234,6 +235,10 @@ document.addEventListener("DOMContentLoaded",sync)})();</script>
       <button id="bought" disabled title="산 번호로 저장해 두면 추첨 뒤 자동으로 당첨을 확인해요">🎫 샀어요</button>
       <span class="toast" id="toast" role="status"></span>
     </div>
+    <details id="slipBox" style="margin-top:10px" hidden><summary>🖍️ 용지 모양으로 보기 (직접 칠할 때)</summary>
+      <p class="note">종이 용지와 같은 자리에 표시했습니다. 진하게 칠해진 칸을 그대로 옮겨 칠하세요.</p>
+      <div id="slip"></div>
+    </details>
     <details id="celebRank" style="margin-top:10px" hidden><summary>🏆 이번 주 유명인 운세 순위 (1~10위)</summary><div class="note" id="celebRankBody"></div></details>
     <details style="margin-top:10px"><summary>전략 설명</summary><div id="stratHelp" class="note"></div></details>
   </section>

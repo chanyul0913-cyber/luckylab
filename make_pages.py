@@ -38,7 +38,7 @@ with open("lotto645.csv", encoding="utf-8") as f:
         D.append({"no": int(v[0]), "ymd": v[1], "n": sorted(int(x) for x in v[2:8]), "b": int(v[8]),
                   "w": [int(v[9]), int(v[11]), int(v[13]), int(v[15]), int(v[17])],
                   "a": [int(v[10]), int(v[12]), int(v[14]), int(v[16]), int(v[18])],
-                  "tot": int(v[19]), "sales": int(v[20]),
+                  "tot": int(v[19]), "sales": int(v[20]) if int(v[19]) else 0,   # 당첨자 발표 전이면 판매액이 있어도 '집계 전'
                   "way": [int(x) for x in v[21:24]]})   # 1등 자동·수동·반자동 게임 수 (262회부터)
 assert all(d["no"] == i + 1 for i, d in enumerate(D)), "회차가 빠짐없이 이어져야 함"
 N = len(D)

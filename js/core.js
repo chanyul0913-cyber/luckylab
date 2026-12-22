@@ -34,7 +34,8 @@ function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let
 const freq = Array(46).fill(0), last = Array(46).fill(0);
 D.forEach(d => d.n.forEach(x => { freq[x]++; last[x] = d.no; }));
 const EXP = N * 6 / 45;
-const chi = NUMS.reduce((s, k) => s + (freq[k] - EXP) ** 2 / EXP, 0), chiPv = chiP(chi, 44);
+// 한 회차의 공 6개는 서로 다른 번호라 표준 공식은 39/44배로 작게 나옴 → 44/39를 곱해야 자유도 44 분포와 맞음 (모의 추첨으로 확인, make_pages.py CHI_FIX와 같은 값)
+const CHI_FIX = 44 / 39, chi = CHI_FIX * NUMS.reduce((s, k) => s + (freq[k] - EXP) ** 2 / EXP, 0), chiPv = chiP(chi, 44);
 const c50 = Array(46).fill(0); D.slice(-50).forEach(d => d.n.forEach(x => c50[x]++));
 const gap = k => LAST.no - last[k];
 const sums = D.map(d => d.n.reduce((a, b) => a + b, 0)).sort((a, b) => a - b);
@@ -82,7 +83,7 @@ $("freqBars").querySelectorAll("div").forEach(el => {
   el.addEventListener("mousemove", e => showTip(e, `${k}번 — ${freq[k]}회 (기대 ${EXP.toFixed(0)}회)`));
   el.addEventListener("mouseleave", hideTip);
 });
-$("chiTxt").innerHTML = `45개 번호 출현 횟수를 '모두 같은 확률' 가정과 비교: χ² = ${chi.toFixed(1)}, 자유도 44, p = ${chiPv.toFixed(2)} → `
+$("chiTxt").innerHTML = `45개 번호 출현 횟수를 '모두 같은 확률' 가정과 비교(한 회차에 같은 번호가 두 번 나올 수 없는 점을 보정): χ² = ${chi.toFixed(1)}, 자유도 44, p = ${chiPv.toFixed(2)} → `
   + (chiPv > 0.05 ? `<b>무작위 범위 안</b>. 많이 나온 번호와 적게 나온 번호의 차이는 우연으로 설명됩니다.` : `<b>균일하지 않을 가능성</b>이 있습니다.`)
   + ` 세로축은 ${lo}회부터 시작합니다.`;
 $("freqTable").innerHTML = "<tr><th>번호</th><th>출현</th><th>최근50</th><th>미출현</th></tr>"

@@ -65,7 +65,7 @@ function runBacktest(keys, done) {
         // 비싼 가중치(markovW·qW·manseW·sajuW·zw·aw)는 회차당 한 번만 계산해 모든 전략이 공유
         for (const key of ["markovW", "qW", "manseW", "sajuW", "zw", "aw", "celebPlan"]) {
           const raw = Object.getOwnPropertyDescriptor(ctx, key).get; let v;
-          Object.defineProperty(ctx, key, { get: () => v ??= raw.call(ctx) });
+          Object.defineProperty(ctx, key, { get: () => v === undefined ? v = raw.call(ctx) : v });
         }
         for (const k of keys) {
           const fn = STRATS[k][2], R = rng(no * 7919 + hashStr(k)), cx = Object.create(ctx);
@@ -127,7 +127,7 @@ function step() {
       const win = new Set(d.n);
       for (const key of ["markovW", "qW", "manseW", "sajuW", "zw", "aw", "celebPlan"]) {
         const raw = Object.getOwnPropertyDescriptor(ctx, key).get; let v;
-        Object.defineProperty(ctx, key, { get: () => v ??= raw.call(ctx) });
+        Object.defineProperty(ctx, key, { get: () => v === undefined ? v = raw.call(ctx) : v });
       }
       for (const k of KEYS) {
         const fn = STRATS[k][2], R = rng(no * 7919 + hashStr(k)), cx = Object.create(ctx);

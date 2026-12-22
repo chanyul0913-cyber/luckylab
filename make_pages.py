@@ -300,11 +300,12 @@ def svg_bars(vals, labels, h=180, exp=None, label_every=1, unit="", alt=""):
     return "".join(out)
 
 
+CHI_FIX = 44 / 39   # 비복원 추첨 보정 (js/core.js와 같은 값, 이유도 거기)
 def stats():
     freq = Counter(k for d in D for k in d["n"])
     bfreq = Counter(d["b"] for d in D)
     E = N * 6 / 45
-    chi = sum((freq[k] - E) ** 2 / E for k in range(1, 46))
+    chi = CHI_FIX * sum((freq[k] - E) ** 2 / E for k in range(1, 46))
     c50 = Counter(k for d in D[-50:] for k in d["n"])
     last = {k: max(d["no"] for d in D if k in d["n"]) for k in range(1, 46)}
     sold = [d for d in D if d["sales"]]
@@ -322,7 +323,7 @@ def stats():
     # 기간 선택(전체·최근 100·50·20회) 출현 그래프 — 다른 분석 사이트들의 기본 기능. 그림은 미리 만들어 두고 버튼으로 바꿔 보여 줌
     def period(n):
         ds = D[-n:]; f = Counter(k for d in ds for k in d["n"]); e = len(ds) * 6 / 45
-        c = sum((f[k] - e) ** 2 / e for k in range(1, 46))
+        c = CHI_FIX * sum((f[k] - e) ** 2 / e for k in range(1, 46))
         return (f'<p class="note">점선은 완전히 고르게 나왔을 때의 기대값({e:.1f}회)입니다. 카이제곱 값 {c:.1f} (자유도 44, 5% 기준선 60.5) — '
                 + ("기준선 아래라 '고르게 나온 것과 구별되지 않음'." if c < 60.48 else "기준선을 넘음(회차가 적을수록 우연한 쏠림이 커 보입니다).") + "</p>"
                 + svg_bars([f[k] for k in range(1, 46)], [str(k) for k in range(1, 46)], exp=e, label_every=4, unit="회", alt=f"최근 {len(ds)}회 번호별 출현 횟수 막대그래프"))
@@ -596,9 +597,9 @@ def doc_pages():
 
 <h2>2. 통계 검정 — 추첨은 공정한가</h2>
 <ul>
-<li><b>카이제곱 적합도 검정</b>: 번호 45개의 역대 출현 횟수가 고르게 나온 것과 다른지 봅니다 (자유도 44).</li>
-<li><b>구조 검정</b>: 직전 회차와 겹치는 개수(이월수), 홀짝 분포, 합계 등이 무작위 이론값과 다른지 봅니다.</li>
-<li>판정은 p값 0.05를 기준으로 합니다. 여러 검정을 동시에 하면 우연히 하나쯤 걸릴 수 있다는 점도 함께 표시합니다.</li>
+<li><b>카이제곱 적합도 검정</b>: 번호 45개의 역대 출현 횟수가 고르게 나온 것과 다른지 봅니다 (자유도 44). 한 회차에서 같은 번호가 두 번 나올 수 없어 표준 공식은 값이 작게 나오므로 44/39를 곱해 보정합니다. p값이 0.05보다 작으면 '차이 있음'으로 봅니다.</li>
+<li><b>구조 검정</b>: 직전 회차와 겹치는 개수(이월수), 번호 합계, 연속번호 비율이 이론값에서 표준편차의 3배 넘게 벗어나는지, 가장 자주 함께 나온 두 번호의 횟수가 무작위 모의실험 40번의 범위 안인지 봅니다.</li>
+<li>여러 검정을 동시에 하면 공정한 추첨이어도 우연히 하나쯤 '차이 있음'이 나올 수 있습니다.</li>
 </ul>
 
 <h2>3. 백테스트 — 전략은 실제로 맞혔나</h2>

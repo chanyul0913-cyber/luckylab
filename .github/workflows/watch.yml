@@ -26,4 +26,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v6
-      - run: python3 wait_draw.py --test && python3 -u wait_draw.py
+      - name: 자가 점검 (가짜 상황의 경고가 진짜처럼 남지 않게 출력은 버림)
+        run: python3 wait_draw.py --test > /dev/null
+      - name: 손으로 실행했을 때는 배포를 시킬 수 있는지 시험
+        if: github.event_name == 'workflow_dispatch'
+        run: gh workflow run update.yml --ref main
+      - run: python3 -u wait_draw.py

@@ -62,6 +62,7 @@
   - `PROFILE`(saju·zodiac·astro)은 내 정보 저장이 필요한 전략. `btop`(백테스트형)은 자체 함수 없이 순위 1~10위 전략으로 연결.
   - 모든 전략은 누를 때마다 새 번호(고정 시드 없음). 게임끼리 3개 이상 겹치지 않게 다시 뽑음.
   - **모아서 뽑기**(`__focus`, 2026-12-13 사용자 요청 — 당첨번호 6개가 5게임에 흩어져 다 있었던 일이 두 번. 처음엔 체크 상자였다가 사용자 요청으로 게임별 전략 목록 항목으로 바꿈): `optHtml` 맨 아래 '번호 모으기' 묶음의 특별 항목이라 `STRATS`·`GROUPS`·백테스트에는 없다. `generate`가 다른 게임을 먼저 뽑고(겹침 검사용일 뿐) `focusPool([], 모아서 뽑기 게임 수)`로 **다른 게임과 상관없는 무작위 묶음**(`focusSize`=게임 수+7, 10~15개)을 만든 뒤 모아서 뽑기 게임마다 `focusPick`(묶음 안에서 `okShape` 유지, 다른 게임과 4개까지 겹침). 처음엔 다른 게임 번호로 묶음을 만들었으나 2026-12-13 사용자 요청으로 무관하게 바꿈. 모의 실험(`focusGames`)은 5게임 모두 모아서 뽑기라 영향 없음. 1등 확률을 올린다고 쓰지 않는다. 고른 게임이 있으면 `runFocusSim`이 '5게임 모두 일반 vs 모두 모아서' 모의 실험(고정 난수)을 한 번 계산해 접힌 표(`#focusBox`)로 보여 줌.
+- **내 구매 기록**(`#buyCard`, 2026-12-22, strategies.js): `[🎫 샀어요]`·직접 적기·분석 도구의 보장 조합기가 localStorage `lottoBuy`(`[{no, at, g}]`, 최대 `BUY_MAX` 500건)에 저장. 열 때마다 `renderBuy`가 추첨된 회차의 등수·합계를 계산하고 지난 회차 카드(`#buyLast`)에 한 줄로 보여 줌. 불러온 값은 반드시 `cleanBuy`로 거른 뒤 화면에 쓴다(가져온 파일 때문). 형식을 바꾸면 `js/tools.js`의 `wheelBuy`도 같이.
 - **고정수·제외수**(`#fixBox`, 2026-12-22): `withFix`가 전략 결과에서 제외수(20개까지)를 빼고 고정수(4개까지)를 넣는다. `generate`에서만 쓰고 백테스트·모의 실험에는 넣지 않는다. 고정수가 있으면 게임끼리 겹침 허용이 2+고정수 개수. `fixPossible`이 불가능한 선택(예: 1·2·3 고정)을 먼저 걸러 안내. 저장하지 않음(새로 열면 해제).
 - 섞기는 `shuffle(a, R)`(피셔-예이츠)만 쓴다. `sort(() => R() - .5)`는 브라우저에 따라 결과가 달라져 금지.
 - 백테스트: `runBacktest` → `BT[키]`, 101회부터 매 회차 그 이전 데이터만 사용. `computeMeta`가 백테스트형 자체 성적 계산(회차마다 1~10위로 1게임씩).
@@ -74,7 +75,7 @@
 - 백테스트 결과는 localStorage(`lottoBT`)에 캐시된다. **전략·제외 규칙·점수 계산을 바꿨으면 `BT_CACHE_VER`를 반드시 1 올려** 지난 캐시를 무효화한다(안 올리면 옛 성적이 그대로 보인다).
 - 외부 파일(`lunar.js`, Pretendard CSS)은 `integrity`(sha384 지문)로 위조를 막는다. **버전을 바꾸면 지문을 새로 계산**해야 한다(`curl -s 주소 | openssl dgst -sha384 -binary | openssl base64 -A`). 틀리면 그 파일이 막혀 사주 기능·글꼴이 꺼진다. 워커의 `importScripts`는 지문을 못 붙여 그대로.
 - 사주 계산: 외부 라이브러리 `lunar-javascript@1.7.7`(jsdelivr). 시간 30분 보정(서울 경도). 인터넷이 없으면 사주·만세력·유명인사주형만 꺼지고 나머지는 동작해야 함.
-- 저장: 브라우저 localStorage만 사용(`lottoSaju`, `lottoSajuList`, `lottoMine`, 바탕 선택 `lottoTheme`, 계산 저장용 `lottoBT`·`lottoPairSim`).
+- 저장: 브라우저 localStorage만 사용(`lottoSaju`, `lottoSajuList`, `lottoMine`, `lottoBuy`, 바탕 선택 `lottoTheme`, 계산 저장용 `lottoBT`·`lottoPairSim`).
 - 첫 화면 속도: 열 때 도는 계산은 가볍게. 쌍 동시출현 무작위 시뮬레이션은 회차 수별로 `lottoPairSim`에 저장, 유명인 운세 순위(`renderCelebRank`)는 화면을 띄운 뒤 남는 시간(`requestIdleCallback`)에 계산. 확인은 스크립트별 실행 시간을 재서 한다. 서버로 개인정보를 보내지 않는다.
 - 서비스 워커는 배포된 사이트(https)에서만 등록된다. localhost·file://에서는 꺼져 있으니 개발 시 캐시 걱정 불필요.
 

@@ -16,6 +16,9 @@
   const price = no => no <= 87 ? 2000 : 1000; // 88회부터 한 게임 1,000원
   const rank = (h, bonus) => h === 6 ? 1 : h === 5 ? (bonus ? 2 : 3) : h === 4 ? 4 : h === 3 ? 5 : 0;
 
+  // 지금 살 수 있는 회차 (core.js의 NEXT와 같은 규칙: 토요일 20:00 판매 마감 뒤에는 그다음 회차)
+  const nextNo = () => { const y = D[N - 1].ymd; return N + (Date.now() >= Date.UTC(+y.slice(0, 4), +y.slice(4, 6) - 1, +y.slice(6) + 7, 11, 0) ? 2 : 1); };
+
   // ---------- 내 번호 역대 성적 ----------
   function parse(t) { // 첫 화면 당첨 확인(parseGames)과 같은 규칙
     const games = [], bad = [];
@@ -119,7 +122,14 @@
       ${games.length > 100 ? '<p class="warn">로또는 한 사람이 한 회차에 10만 원(100게임)까지만 살 수 있습니다. 번호 수를 줄이거나 보장 단계를 낮춰 주세요.</p>' : ""}
       <table class="rep"><tr><th>내 묶음에 든 당첨번호</th><th>그럴 확률</th><th>가장 잘 맞은 줄</th></tr>${rows}</table>
       <div class="wheelList">${games.map((g, i) => `<div><small>${i + 1}</small><span class="balls sm">${g.map(x => ball(x)).join("")}</span></div>`).join("")}</div>
-      <p class="row"><button id="wheelCopy" type="button">번호 복사</button><span class="toast" id="wheelToast" role="status"></span></p>`;
+      <p class="row"><button id="wheelCopy" type="button">번호 복사</button>${games.length <= 100 ? '<button id="wheelBuy" type="button">🎫 샀어요</button>' : ""}<span class="toast" id="wheelToast" role="status"></span></p>`;
+    if ($("wheelBuy")) $("wheelBuy").onclick = () => { // 첫 화면 '내 구매 기록'(strategies.js addBuy)과 같은 형식·같은 상한
+      let msg = "저장하지 못했어요";
+      try { const B = JSON.parse(localStorage.getItem("lottoBuy") || "[]"), no = nextNo(), key = JSON.stringify(games);
+        if (B.some(e => e.no === no && JSON.stringify(e.g) === key)) msg = "이미 기록한 번호예요";
+        else if (B.length >= 500) msg = "기록이 가득 찼어요. 첫 화면에서 오래된 기록을 지워 주세요";
+        else { localStorage.setItem("lottoBuy", JSON.stringify([{ no, at: Date.now(), g: games }, ...B])); msg = `제${no}회 ${games.length}게임을 첫 화면 '내 구매 기록'에 남겼어요`; } } catch {}
+      $("wheelToast").textContent = msg; };
     $("wheelCopy").onclick = async () => { let ok = true; try { await navigator.clipboard.writeText(wheelText); } catch { ok = false; }
       $("wheelToast").textContent = ok ? "복사했어요" : "복사 실패 — 직접 선택해 복사하세요"; };
   };

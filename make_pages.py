@@ -23,7 +23,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 VER = sys.argv[2] if len(sys.argv) > 2 else ""
 SITE = "https://chanyul0913-cyber.github.io/luckylab/"
 REPO = "https://github.com/chanyul0913-cyber/luckylab"
-TODAY_RULES = "2026년 12월 13일"   # 약관·개인정보처리방침 시행일 (내용을 바꾸면 날짜도 바꿈)
+TODAY_RULES = "2026년 12월 22일"   # 약관·개인정보처리방침 시행일 (내용을 바꾸면 날짜도 바꿈)
 PRETENDARD = ('<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/'
               'pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" '
               'crossorigin="anonymous" referrerpolicy="no-referrer">')
@@ -137,7 +137,7 @@ def footer(R):
   <div class="cols">
     <div><h4>이용 안내</h4><p>로또는 매 회차 독립된 무작위 추첨입니다. 이 사이트의 어떤 전략도 1등 확률({ODDS})을 높이지 않으며, 재미와 참고용입니다.</p></div>
     <div><h4>데이터 출처</h4><p>당첨번호·당첨금: <a href="https://www.dhlottery.co.kr/" rel="noopener" target="_blank">동행복권</a> 공식 발표<br>마지막 반영: 제{LAST["no"]}회 ({date(LAST["ymd"])})</p></div>
-    <div><h4>개인정보</h4><p>입력한 사주·뽑은 번호는 이 기기의 브라우저에만 저장되며 어디로도 전송되지 않습니다.</p></div>
+    <div><h4>개인정보</h4><p>입력한 사주·뽑은 번호·구매 기록은 이 기기의 브라우저에만 저장되며 어디로도 전송되지 않습니다.</p></div>
   </div>
   <p class="links"><a href="{home}">처음으로</a><a href="{R}about.html">서비스 소개</a><a href="{R}method.html">분석 방법론</a><a href="{R}report/">회차 리포트</a><a href="{R}stats.html">통계 대시보드</a><a href="{R}tools.html">분석 도구</a><a href="{R}terms.html">이용약관</a><a href="{R}privacy.html"><b>개인정보처리방침</b></a></p>
   <p class="copy">© 2026 로분소 · 동행복권과 무관한 독립 데이터 분석 서비스입니다.</p>
@@ -568,6 +568,7 @@ def doc_pages():
 <ul>
 <li><a href="./#pick">번호 받기</a> — 통계·AI 모델·재미용 전략으로 다음 회차 번호 조합을 만듭니다. 사람들이 많이 고르는 조합을 피해 당첨 시 나눠 가질 가능성을 줄입니다.</li>
 <li><a href="./#checkCard">당첨 확인</a> — 뽑은 번호나 붙여 넣은 번호를 회차 결과와 맞춰 봅니다.</li>
+<li><a href="./#buyCard">내 구매 기록</a> — 산 번호를 기록해 두면 추첨 뒤 자동으로 당첨을 확인하고, 쓴 돈과 당첨금을 합쳐 보여 줍니다.</li>
 <li><a href="report/">회차 리포트</a> — 회차마다 당첨번호·당첨금·번호 특성·추첨 전 기록을 정리합니다.</li>
 <li><a href="stats.html">통계 대시보드</a> — 전 회차 통계를 한 화면에서 봅니다.</li>
 <li><a href="tools.html">분석 도구</a> — 내 번호의 역대 성적, 함께 나온 번호, 보장 조합기, 실수령액, 구매 시뮬레이터.</li>
@@ -671,6 +672,7 @@ def doc_pages():
 <tr><td>생년월일·태어난 시간·이름(선택)</td><td>사주·별자리 전략 계산 (입력한 경우만)</td></tr>
 <tr><td>내 사주 목록</td><td>가족·친구 사주 불러오기 (입력한 경우만)</td></tr>
 <tr><td>최근 뽑은 번호(최대 20개)</td><td>당첨 확인 때 불러오기</td></tr>
+<tr><td>내 구매 기록(회차·번호, 최대 500건)</td><td>추첨 뒤 자동 당첨 확인, 쓴 돈·당첨금 합계 (직접 기록한 경우만). 화면에서 하나씩 지울 수 있음</td></tr>
 <tr><td>바탕 밝게·어둡게 선택</td><td>다음 방문 때 같은 바탕으로 보이기</td></tr>
 <tr><td>계산 결과 저장본</td><td>백테스트·시뮬레이션 결과를 다시 계산하지 않기 위한 저장</td></tr>
 </table>

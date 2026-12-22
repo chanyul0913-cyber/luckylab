@@ -96,6 +96,17 @@ table.rep .ball{width:28px;height:28px;font-size:12px}
 .ngrid .ban{text-decoration:line-through;text-decoration-thickness:2px;color:var(--warn);border:1.5px dashed var(--warn)}
 #fixBox{margin:0 0 12px}
 #fixBox summary .note{margin-left:4px}
+/* 내 구매 기록 */
+#buyList{max-height:420px;overflow-y:auto}
+.buyItem{border-top:1px solid var(--line);padding:10px 0}
+.buyItem summary{color:var(--ink)}
+.buyWin{color:var(--good)}
+.buyRow{display:flex;align-items:center;gap:10px;margin:8px 4px}
+.buyRow .balls{flex-wrap:nowrap}
+.buyRow small{color:var(--ink2);white-space:nowrap}
+.buyDel{font-size:13px;padding:5px 12px;margin:4px}
+#buyCard .row{margin:8px 0}
+@media (max-width:480px){#buySum .ckSum div{padding:10px 8px}#buySum .ckSum b{font-size:13.5px;white-space:nowrap}}
 /* 분석 도구 */
 .toolIn{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:10px;resize:vertical}
 .sub .card .row{margin:10px 0}

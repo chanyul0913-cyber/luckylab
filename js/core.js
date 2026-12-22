@@ -56,6 +56,7 @@ $("latest").innerHTML = `<h2>지난 회차 실제 당첨번호 — 제${LAST.no}
   <div class="balls" style="margin:10px 0">${LAST.n.map(ball).join("")}<span class="plus">+</span>${ball(LAST.b)}</div>
   <p class="note">${!LAST.sales && !LAST.w1 ? "1등 당첨금 집계 중 (발표되면 자동 반영)" : LAST.w1 ? `1등 ${LAST.w1}명${LAST.way.some(Boolean) ? ` (자동 ${LAST.way[0]} · 수동 ${LAST.way[1]} · 반자동 ${LAST.way[2]})` : ""} · 1인당 ${won(LAST.a1)}` : "1등 당첨자 없음"} · ${SALE_CLOSED ? `제${LAST.no + 1}회 판매 마감 · ` : ""}다음 추첨은 제${NEXT}회 (${drawDateTxt}, ${dday})</p>
   <p class="note">최근 10회 1등 총 당첨금 평균 ${won(jack10)} — 1등이 여러 명이면 나눠 갖습니다.</p>
+  <p class="note" id="buyLast" hidden></p>
   <p class="note"><a href="report/${LAST.no}.html">제${LAST.no}회 분석 리포트 보기 →</a></p>`;
 // 자동 갱신이 멈췄을 때 알림: 다음 추첨 다음 날(일요일) 정오(한국 시각)가 지나도 새 회차가 없으면 경고 (03:00 UTC = 12:00 KST)
 const DATA_STALE = Date.now() > Date.UTC(+LAST.ymd.slice(0, 4), +LAST.ymd.slice(4, 6) - 1, +LAST.ymd.slice(6) + 8, 3, 0);

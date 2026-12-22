@@ -207,7 +207,7 @@ function renderRows() {
   const n = +$("gameCount").value;
   while (choice.length < n) choice.push(SKEYS[choice.length % 5]);
   choice.length = n; current = [];
-  $("copy").disabled = true;
+  $("copy").disabled = $("share").disabled = $("bought").disabled = true;
   $("sets").innerHTML = choice.map((k, i) => `<div class="set"><span class="idx">${i + 1}게임</span>
     <select data-i="${i}" aria-label="${i + 1}게임 전략">${k === "__none" ? '<option value="__none" selected disabled>— 배정할 전략 없음 —</option>' : ""}${optHtml(k)}</select>
     <div class="balls" id="res${i}" style="grid-column:2"></div><div class="why" id="why${i}"></div></div>`).join("");
@@ -296,7 +296,7 @@ function showFocusSim() {
 }
 function generate() {
   if ((fixed.size || banned.size) && !fixPossible()) {
-    current = []; $("copy").disabled = $("share").disabled = true; $("poolNote").innerHTML = "";
+    current = []; $("copy").disabled = $("share").disabled = $("bought").disabled = true; $("poolNote").innerHTML = "";
     choice.forEach((_, i) => { $("res" + i).innerHTML = ""; $("why" + i).innerHTML = i ? "" : "<b>고정수·제외수를 바꿔 주세요.</b> 지금 고른 번호로는 제외 규칙(연속 번호·구간 몰림 등)을 지키는 조합이 나오지 않습니다."; });
     return;
   }
@@ -350,7 +350,7 @@ function generate() {
   });
   current = current.map(({ name, s }) => ({ name, s }));
   $("copy").disabled = !current.length;
-  $("share").disabled = !current.length;
+  $("share").disabled = $("bought").disabled = !current.length;
   saveMine();
   if (choice.some(k => PROFILE.includes(k)) && !saju) $("sjY").focus();
   renderCelebRank();
@@ -457,6 +457,73 @@ $("ckGo").onclick = checkWin;
 $("ckNo").value = N; $("ckNo").max = N; showWinNo();
 $("ckNo").oninput = showWinNo;
 $("ckIn").oninput = () => { $("ckErr").hidden = true; };
+
+// ---------- 내 구매 기록 ----------
+// 산 번호를 이 기기에만 저장(localStorage lottoBuy: [{no, at, g: [[6개]…]}])하고, 그 회차가 추첨되면 열 때마다 자동으로 등수를 계산
+const BUY_MAX = 500; // 저장 공간 보호: 가장 오래된 것부터 지우지 않고 더 못 넣게 막음
+const okGame = g => Array.isArray(g) && g.length === 6 && new Set(g).size === 6 && g.every(x => Number.isInteger(x) && x >= 1 && x <= 45);
+const cleanBuy = L => Array.isArray(L) ? L.filter(e => e && Number.isInteger(e.no) && e.no >= 1 && Number.isFinite(e.at) && Array.isArray(e.g) && e.g.length && e.g.every(okGame)) : [];
+const loadBuy = () => { try { return cleanBuy(JSON.parse(localStorage.getItem("lottoBuy") || "[]")); } catch { return []; } };
+const putBuy = L => { try { localStorage.setItem("lottoBuy", JSON.stringify(L)); return true; } catch { return false; } };
+function buyResult(e) { // 추첨 전이면 null
+  const d = D[e.no - 1]; if (!d) return null;
+  const r = e.g.map(g => prizeRank(g.filter(x => d.n.includes(x)).length, g.includes(d.b)));
+  return { d, r, sum: r.reduce((a, k) => a + (k ? prizeAmt(d, k) : 0), 0), best: Math.min(...r.map(k => k || 9)) % 9, wait: r.some(k => k && !prizeAmt(d, k)) };
+}
+const buyCost = e => e.g.length * (e.no <= 87 ? 2000 : 1000);
+const wonS = v => (v < 0 ? "-" : "") + won(Math.abs(v)); // 1억 이상은 "20.4억원"처럼 짧게
+function addBuy(no, games) { // 결과 문구를 돌려줌
+  const L = loadBuy(), key = JSON.stringify(games);
+  if (L.some(e => e.no === no && JSON.stringify(e.g) === key)) return "이미 기록한 번호예요";
+  if (L.length >= BUY_MAX) return `기록이 가득 찼어요(${BUY_MAX}건). 오래된 기록을 지워 주세요`;
+  if (!putBuy([{ no, at: Date.now(), g: games }, ...L])) return "저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요";
+  renderBuy(); return `제${no}회 ${games.length}게임을 기록했어요`;
+}
+function renderBuy() {
+  const L = loadBuy().sort((a, b) => b.no - a.no || b.at - a.at), done = L.map(e => [e, buyResult(e)]).filter(x => x[1]);
+  const cost = done.reduce((s, [e]) => s + buyCost(e), 0), got = done.reduce((s, [, r]) => s + r.sum, 0), games = done.reduce((s, [e]) => s + e.g.length, 0), wins = done.reduce((s, [, r]) => s + r.r.filter(Boolean).length, 0);
+  $("buySum").innerHTML = done.length ? `<div class="ckSum"><div><small>쓴 돈 (추첨 끝난 ${games}게임)</small><b>${wonS(cost)}</b></div><div><small>당첨금 (${wins}게임 당첨)</small><b>${wonS(got)}</b></div><div><small>결과 (세금 전)</small><b>${wonS(got - cost)}</b></div></div>` : "";
+  $("buyList").innerHTML = L.length ? L.map(e => {
+    const r = buyResult(e), win = r ? new Set(r.d.n) : null;
+    return `<details class="buyItem"><summary><b>제${e.no}회</b> ${e.g.length}게임 · ${!r ? "추첨 전" : r.best ? `<b class="buyWin">${r.best}등 당첨</b> ${r.wait ? "(금액 집계 중)" : wonS(r.sum)}` : "낙첨"}</summary>
+      ${e.g.map((g, i) => `<div class="buyRow"><span class="balls sm">${g.map(x => `<span class="ball ${ballCls(x)} ${win ? win.has(x) ? "hitball" : "miss" : ""}">${x}</span>`).join("")}</span><small>${r ? r.r[i] ? r.r[i] + "등" : g.filter(x => win.has(x)).length + "개" : ""}</small></div>`).join("")}
+      <button type="button" class="buyDel" data-no="${e.no}" data-at="${e.at}">이 기록 지우기</button></details>`;
+  }).join("") : '<p class="note">아직 기록이 없습니다.</p>';
+  // 지난 회차 당첨번호 카드에 내가 산 번호 결과를 한 줄로
+  const mine = done.filter(([e]) => e.no === LAST.no), all = mine.flatMap(([, r]) => r.r), hit = [1, 2, 3, 4, 5].filter(k => all.includes(k)).map(k => `${k}등 ${all.filter(x => x === k).length}게임`);
+  $("buyLast").hidden = !mine.length;
+  $("buyLast").innerHTML = mine.length ? `🎫 내가 산 제${LAST.no}회 ${all.length}게임: <b>${hit.length ? hit.join(", ") + " 당첨" : "낙첨"}</b> · <a href="#buyCard">기록 보기</a>` : "";
+}
+$("buyList").onclick = e => {
+  const b = e.target.closest(".buyDel"); if (!b || !confirm(`제${b.dataset.no}회 기록을 지울까요? 되돌릴 수 없습니다.`)) return;
+  putBuy(loadBuy().filter(x => !(x.no === +b.dataset.no && x.at === +b.dataset.at))); renderBuy();
+};
+const say = (el, t) => { el.textContent = t; setTimeout(() => { if (el.textContent === t) el.textContent = ""; }, 4000); };
+$("bought").onclick = () => say($("toast"), addBuy(NEXT, current.map(c => c.s)));
+$("buyNo").value = NEXT;
+$("buyIn").oninput = () => { const m = $("buyIn").value.match(/제\s*(\d+)\s*회/); if (m) $("buyNo").value = m[1]; };
+$("buyGo").onclick = () => {
+  const { games, bad } = parseGames($("buyIn").value), no = +$("buyNo").value;
+  if (!Number.isInteger(no) || no < 1 || no > NEXT) return say($("buyMsg"), `회차는 1~${NEXT} 사이로 적어 주세요`);
+  if (!games.length || bad.length) return say($("buyMsg"), bad.length ? `${bad.join(", ")}번째 줄 번호를 확인해 주세요` : "한 줄에 1~45 사이 숫자 6개씩 적어 주세요");
+  say($("buyMsg"), addBuy(no, games)); $("buyIn").value = "";
+};
+$("buySave").onclick = () => {
+  const L = loadBuy(); if (!L.length) return say($("buyMsg2"), "내보낼 기록이 없어요");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(L)], { type: "application/json" })); a.download = "로분소-구매기록.json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$("buyLoad").onclick = () => $("buyFile").click();
+$("buyFile").onchange = async () => {
+  const f = $("buyFile").files[0]; $("buyFile").value = ""; if (!f) return;
+  let add; try { add = cleanBuy(JSON.parse(await f.text())); } catch { add = []; }
+  const L = loadBuy(), k = e => e.no + JSON.stringify(e.g), seen = new Set(L.map(k)), fresh = add.filter(e => !seen.has(k(e)) && seen.add(k(e))).map(e => ({ no: e.no, at: e.at, g: e.g }));
+  if (!add.length) return say($("buyMsg2"), "구매 기록 파일이 아니에요");
+  if (L.length + fresh.length > BUY_MAX) return say($("buyMsg2"), `합치면 ${BUY_MAX}건을 넘어 불러오지 못했어요`);
+  say($("buyMsg2"), putBuy(L.concat(fresh)) ? `${fresh.length}건을 불러왔어요` : "저장하지 못했어요"); renderBuy();
+};
+renderBuy();
+addEventListener("storage", e => { if (e.key === "lottoBuy") renderBuy(); }); // 다른 창(분석 도구)에서 기록했을 때
 
 // 사주 입력 폼
 $("sjH").innerHTML += Array.from({ length: 24 }, (_, h) => `<option value="${h}">${String(h).padStart(2, "0")}시</option>`).join("");

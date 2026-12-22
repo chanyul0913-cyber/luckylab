@@ -74,7 +74,7 @@ window.selfTest = async function selfTest() {
       qb = parseTicketQR("http://qr.dhlottery.co.kr/?v=0949q142135364044n0000000000001904598894");
     if (!qa || qa.no !== 1125 || qa.g.length !== 5 || qa.g[4].join() !== "25,33,34,40,44,45" || !qb || qb.no !== 949 || qb.g.length !== 1 || qb.g[0].join() !== "14,21,35,36,40,44") problems.push("유닛: 용지 QR 읽기 이상");
     if (parseTicketQR("https://example.com/?v=1125m152023263944") || parseTicketQR("https://m.dhlottery.co.kr/?v=1125m152023263999") || parseTicketQR(null)) problems.push("유닛: 용지 QR이 잘못된 주소·번호를 통과시킴");
-    const wasFC = btFromCache; saveBTCache(); const okc = loadBTCache(); btFromCache = wasFC;   // 캐시 저장→읽기 왕복(화면 표시는 원래대로)
+    const wasFC = btFromCache, keepBT = { ...BT }; saveBTCache(); const okc = loadBTCache(); btFromCache = wasFC; Object.assign(BT, keepBT);   // 캐시 저장→읽기 왕복(캐시에는 회차별 기록 g가 없으므로 원래 값으로 되돌림)
     if (!okc) problems.push("유닛: 백테스트 캐시 저장→읽기 실패");
   }
   const res = { ok: !problems.length, problems, warnings };

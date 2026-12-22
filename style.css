@@ -258,10 +258,24 @@ button.alt{background:var(--accent);border-color:var(--accent);color:var(--accen
 .cq .ball{width:30px;height:30px;font-size:13px}
 .flash{animation:flash 1.2s ease 2}
 @keyframes flash{50%{box-shadow:0 0 0 4px var(--accent)}}
-dialog#pics{width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 24px);border:1px solid var(--line);border-radius:16px;padding:0;background:var(--card);color:var(--ink)}
-dialog#pics::backdrop{background:rgba(0,0,0,.55)}
+dialog#pics,dialog.sheet{width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 24px);border:1px solid var(--line);border-radius:16px;padding:0;background:var(--card);color:var(--ink)}
+dialog#pics::backdrop,dialog.sheet::backdrop{background:rgba(0,0,0,.55)}
 .picsTop{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
 .picsTop button{border:0;padding:4px 8px;font-size:18px}
+/* 통계: 번호별 상세 창(js/number.js) */
+button.ball{border:0;padding:0;font-family:inherit;cursor:pointer}
+dialog.sheet{width:min(520px,calc(100vw - 24px));overflow:hidden}
+#numHead{display:flex;align-items:center;gap:8px;font-size:17px}
+.picsTop span button{min-width:40px;min-height:36px}
+#numBody{padding:4px 16px 20px;overflow-y:auto;max-height:calc(100vh - 90px);-webkit-overflow-scrolling:touch}
+#numBody .kpis{grid-template-columns:1fr 1fr}
+dialog.sheet:not([open]){display:none}
+#numBody h3{font-size:15px;margin:18px 0 4px}
+.nyr{display:flex;align-items:flex-end;gap:2px;font-variant-numeric:tabular-nums}
+.nyr div{flex:1;min-width:0;text-align:center;font-size:11px;color:var(--muted)}
+.nyr b{display:block;font-weight:500;transform:scaleX(.82);color:var(--ink2)}
+.nyr i{display:block;background:var(--bar);border-radius:2px 2px 0 0}
+.nyr span{display:block;height:16px}
 .slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .slides::-webkit-scrollbar{display:none}
 .slide{flex:0 0 100%;scroll-snap-align:start;padding:16px;text-align:center}

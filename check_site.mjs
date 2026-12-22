@@ -77,7 +77,7 @@ const PAGES = [
     if (document.querySelectorAll("#latest .ball").length !== 7) bad.push("지난 회차 당첨번호가 나오지 않음");
     return bad.concat(await leakTest()); }`],
   ["tools.html", `async () => toolsTest()`],
-  ["stats.html", need("svg rect")],
+  ["stats.html", `async () => document.querySelectorAll("svg rect").length ? numTest() : ["그래프가 비어 있음"]`],
   [`report/${last}.html`, need(".balls .ball")],
   ["report/", need("a[href$='.html']")],
   ["method.html", need("main h1")],

@@ -55,6 +55,7 @@ def date(ymd): return f"{ymd[:4]}.{ymd[4:6]}.{ymd[6:]}"
 def kdate(ymd): return f"{int(ymd[:4])}년 {int(ymd[4:6])}월 {int(ymd[6:])}일"
 def cls(k): return "b1" if k <= 10 else "b2" if k <= 20 else "b3" if k <= 30 else "b4" if k <= 40 else "b5"
 def ball(k, extra=""): return f'<span class="ball {cls(k)}{extra}">{k}</span>'
+def nball(k): return f'<button type="button" class="ball {cls(k)}" data-n="{k}" aria-label="{k}번 기록 보기">{k}</button>'   # 누르면 상세 창(js/number.js)
 def balls(d, sm=False):
     return (f'<div class="balls{" sm" if sm else ""}">' + "".join(ball(k) for k in d["n"])
             + f'<span class="plus">+</span>{ball(d["b"])}</div>')
@@ -302,6 +303,7 @@ def svg_bars(vals, labels, h=180, exp=None, label_every=1, unit="", alt=""):
 
 CHI_FIX = 44 / 39   # 비복원 추첨 보정 (js/core.js와 같은 값, 이유도 거기)
 def stats():
+    v = f"?v={VER}" if VER else ""
     freq = Counter(k for d in D for k in d["n"])
     bfreq = Counter(d["b"] for d in D)
     E = N * 6 / 45
@@ -339,7 +341,7 @@ def stats():
     nrows = ""
     for k in range(1, 46):
         mg, cur = gaps(k)
-        nrows += (f'<tr><td data-v="{k}">{ball(k)}</td><td data-v="{freq[k]}">{freq[k]}</td><td data-v="{c50[k]}">{c50[k]}</td>'
+        nrows += (f'<tr><td data-v="{k}">{nball(k)}</td><td data-v="{freq[k]}">{freq[k]}</td><td data-v="{c50[k]}">{c50[k]}</td>'
                   f'<td data-v="{cur}">{cur}회</td><td data-v="{N / freq[k]:.2f}">{N / freq[k]:.1f}회</td><td data-v="{mg}">{mg}회</td>'
                   f'<td data-v="{bfreq[k]}">{bfreq[k]}</td></tr>')
     ntable = ('<div class="tblwrap"><table class="rep sortable" id="numTable"><thead><tr>'
@@ -356,8 +358,8 @@ def stats():
     lrows = "".join(f"<tr><td>낮은 수 {k} : 높은 수 {6 - k}</td><td>{lo[k]}회</td><td>{lo[k] / N * 100:.1f}%</td><td>{comb(22, k) * comb(23, 6 - k) / comb(45, 6) * 100:.1f}%</td></tr>" for k in range(7))
     hot = sorted(range(1, 46), key=lambda k: (-c50[k], k))[:8]
     cold = sorted(range(1, 46), key=lambda k: (last[k], k))[:8]
-    hotc = "".join(f'<div class="mini">{ball(k)}<span>{c50[k]}회</span></div>' for k in hot)
-    coldc = "".join(f'<div class="mini">{ball(k)}<span>{LAST["no"] - last[k]}회째 미출현</span></div>' for k in cold)
+    hotc = "".join(f'<div class="mini">{nball(k)}<span>{c50[k]}회</span></div>' for k in hot)
+    coldc = "".join(f'<div class="mini">{nball(k)}<span>{LAST["no"] - last[k]}회째 미출현</span></div>' for k in cold)
     # 연도별
     yrs = {}
     for d in D: yrs.setdefault(d["ymd"][:4], []).append(d)
@@ -418,7 +420,7 @@ def stats():
 </section>
 <section class="card">
   <h2>번호별 상세 기록</h2>
-  <p class="note">제목을 누르면 그 기준으로 정렬됩니다(한 번 더 누르면 반대로). '미출현'은 마지막으로 나온 뒤 지난 회차 수, '평균 간격'은 몇 회마다 한 번꼴로 나왔는지(이론값 7.5회)입니다. 오래 쉰 번호가 다음에 더 잘 나오지는 않습니다.</p>
+  <p class="note"><b>번호(공)를 누르면 그 번호의 전체 기록</b>이 열립니다. 제목을 누르면 그 기준으로 정렬됩니다(한 번 더 누르면 반대로). '미출현'은 마지막으로 나온 뒤 지난 회차 수, '평균 간격'은 몇 회마다 한 번꼴로 나왔는지(이론값 7.5회)입니다. 오래 쉰 번호가 다음에 더 잘 나오지는 않습니다.</p>
   {ntable}
 </section>
 <section class="card grid2">
@@ -475,7 +477,13 @@ document.querySelectorAll("table.sortable th button").forEach((b, i) => b.onclic
   th.setAttribute("aria-sort", asc ? "ascending" : "descending");
   [...tb.rows].sort((x, y) => (asc ? 1 : -1) * (x.cells[i].dataset.v - y.cells[i].dataset.v) || x.cells[0].dataset.v - y.cells[0].dataset.v).forEach(r => tb.appendChild(r));
 }});
-</script>"""
+</script>
+<dialog id="numDlg" class="sheet" aria-labelledby="numHead">
+  <div class="picsTop"><b id="numHead"></b><span><button type="button" id="numPrev" aria-label="이전 번호">‹</button><button type="button" id="numNext" aria-label="다음 번호">›</button><button type="button" id="numClose" aria-label="닫기">✕</button></span></div>
+  <div id="numBody"></div>
+</dialog>
+<script src="data.js{v}"></script>
+<script src="js/number.js{v}"></script>"""
     page("stats.html", "로또 6/45 통계 대시보드", f"로또 6/45 제1회~제{N}회 번호별 출현 횟수, 연도별 판매액·1등 당첨금, 홀짝·합계 분포, 함께 나온 번호 쌍 통계.", body)
 
 

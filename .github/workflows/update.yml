@@ -36,8 +36,8 @@ jobs:
     env:
       FAST: ${{ github.event.schedule == '45,55 11 * * 6' || github.event.schedule == '*/10 12 * * 6' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: 동행복권에서 최신 회차 받기
@@ -82,7 +82,7 @@ jobs:
           sed -i "s/__APP_VER__/$V/" _site/index.html
           echo "{\"v\":\"$V\"}" > _site/version.json
           grep -c "APP_VER = \"$V\"" _site/index.html
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: steps.chk.outputs.go == 'true'
         with:
           path: _site
@@ -96,4 +96,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

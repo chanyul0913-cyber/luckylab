@@ -6,6 +6,7 @@
   stats.html         통계 대시보드
   tools.html         분석 도구 (화면 코드는 js/tools.js)
   about.html · method.html · terms.html · privacy.html   서비스 소개·분석 방법론·이용약관·개인정보처리방침
+  404.html           없는 주소 안내
   sitemap.xml        검색엔진 제출용 (위 페이지 전부)
 입력: lotto645.csv, dlhist.json(없으면 딥러닝 비교만 생략)
 내 PC에서 미리 보기: python -I -X utf8 make_pages.py .   → http://localhost:8790/report/
@@ -135,9 +136,9 @@ def footer(R):
     home = R or "./"
     return f"""<footer class="foot">
   <div class="cols">
-    <div><h4>이용 안내</h4><p>로또는 매 회차 독립된 무작위 추첨입니다. 이 사이트의 어떤 전략도 1등 확률({ODDS})을 높이지 않으며, 재미와 참고용입니다.</p></div>
-    <div><h4>데이터 출처</h4><p>당첨번호·당첨금: <a href="https://www.dhlottery.co.kr/" rel="noopener" target="_blank">동행복권</a> 공식 발표<br>마지막 반영: 제{LAST["no"]}회 ({date(LAST["ymd"])})</p></div>
-    <div><h4>개인정보</h4><p>입력한 사주·뽑은 번호·구매 기록은 이 기기의 브라우저에만 저장되며 어디로도 전송되지 않습니다.</p></div>
+    <div><h2>이용 안내</h2><p>로또는 매 회차 독립된 무작위 추첨입니다. 이 사이트의 어떤 전략도 1등 확률({ODDS})을 높이지 않으며, 재미와 참고용입니다.</p></div>
+    <div><h2>데이터 출처</h2><p>당첨번호·당첨금: <a href="https://www.dhlottery.co.kr/" rel="noopener" target="_blank">동행복권</a> 공식 발표<br>마지막 반영: 제{LAST["no"]}회 ({date(LAST["ymd"])})</p></div>
+    <div><h2>개인정보</h2><p>입력한 사주·뽑은 번호·구매 기록은 이 기기의 브라우저에만 저장되며 어디로도 전송되지 않습니다.</p></div>
   </div>
   <p class="links"><a href="{home}">처음으로</a><a href="{home}#guide">사용 설명서</a><a href="{R}about.html">서비스 소개</a><a href="{R}method.html">분석 방법론</a><a href="{R}report/">회차 리포트</a><a href="{R}stats.html">통계 대시보드</a><a href="{R}tools.html">분석 도구</a><a href="{R}terms.html">이용약관</a><a href="{R}privacy.html"><b>개인정보처리방침</b></a></p>
   <p class="copy">© 2026 로분소 · 동행복권과 무관한 독립 데이터 분석 서비스입니다.</p>
@@ -192,7 +193,7 @@ def reports():
 </div>"""
             rows = "".join(f"<tr><td>{r}등</td><td>{cond}</td><td>{w[r - 1]:,}명</td><td>{won(a[r - 1]) if w[r - 1] else '-'}</td><td>{won(net(a[r - 1])) if w[r - 1] else '-'}</td></tr>"
                            for r, cond in [(1, "6개 일치"), (2, "5개 + 보너스"), (3, "5개 일치"), (4, "4개 일치"), (5, "3개 일치")])
-            prize = f'<h3>등수별 당첨 결과</h3><div class="tblwrap"><table class="rep"><tr><th>등수</th><th>조건</th><th>당첨자</th><th>1인당 당첨금</th><th>세후(지금 세율)</th></tr>{rows}</table></div>'
+            prize = f'<h2 class="sm">등수별 당첨 결과</h2><div class="tblwrap" tabindex="0" role="region" aria-label="옆으로 밀어 보는 표"><table class="rep"><tr><th>등수</th><th>조건</th><th>당첨자</th><th>1인당 당첨금</th><th>세후(지금 세율)</th></tr>{rows}</table></div>'
 
         # 2) 번호 특성
         trait = f"""<table class="rep">
@@ -213,7 +214,7 @@ def reports():
                 g = f"{no - lastseen[k]}회 만" if lastseen[k] else "처음 출현"
                 st_rows.append(f"<tr><td>{ball(k)}</td><td>{freq[k]}회</td><td>{recent[k]}회</td><td>{g}</td></tr>")
             exp = min(i, 50) * 6 / 45
-            state = (f'<h3>당첨번호는 추첨 전에 어떤 상태였나</h3><p class="note">제{no}회 추첨 <b>이전</b> 기록만으로 본 상태입니다. '
+            state = (f'<h2 class="sm">당첨번호는 추첨 전에 어떤 상태였나</h2><p class="note">제{no}회 추첨 <b>이전</b> 기록만으로 본 상태입니다. '
                      f'최근 {min(i, 50)}회 기대 출현 수는 {exp:.1f}회입니다.</p>'
                      f'<table class="rep"><tr><th>번호</th><th>역대 출현</th><th>최근 {min(i, 50)}회</th><th>직전 출현 후</th></tr>{"".join(st_rows)}</table>')
         else:
@@ -227,7 +228,7 @@ def reports():
             rank = {k: order.index(k) + 1 for k in range(1, 46)}
             top6 = sorted(order[:6])
             hit = len(set(top6) & set(n))
-            dl = (f'<h3>딥러닝 예측과 비교</h3><p class="note">LSTM 모델이 제{no}회 추첨 <b>전에</b> 낸 번호별 출현 확률 순위입니다 '
+            dl = (f'<h2 class="sm">딥러닝 예측과 비교</h2><p class="note">LSTM 모델이 제{no}회 추첨 <b>전에</b> 낸 번호별 출현 확률 순위입니다 '
                   f'(1위 = 가장 높게 본 번호, 45위 = 가장 낮게 본 번호). 무작위라면 상위 6개 중 평균 0.8개가 맞습니다.</p>'
                   f'<div class="balls sm">' + "".join(ball(k, " hitball" if k in n else " miss") for k in top6) + '</div>'
                   f'<p class="note">예측 상위 6개 중 <b>{hit}개</b> 일치 · 당첨번호의 예측 순위: '
@@ -244,7 +245,7 @@ def reports():
   {HONEST}
 </section>
 <section class="card">{prize}
-  <h3>번호 특성</h3>{trait}
+  <h2 class="sm">번호 특성</h2>{trait}
   {state}
   {dl}
 </section>
@@ -281,12 +282,12 @@ def report_index():
 
 
 # ---------- 통계 대시보드 ----------
-def svg_bars(vals, labels, h=180, exp=None, label_every=1, unit=""):
+def svg_bars(vals, labels, h=180, exp=None, label_every=1, unit="", alt=""):
     """막대그래프 (색은 style.css의 .sv 클래스 → 다크 모드 자동). vals는 숫자 목록"""
     # 그림은 폭에 맞춰 늘고 줄며(높이는 CSS로 고정), 아래 눈금 글자는 그림 밖 HTML이라 휴대폰에서도 작아지지 않음
     W, top = 900, 10
     n = len(vals); bw = W / n; mx = max(max(vals), exp or 0) or 1
-    out = [f'<svg class="sv" viewBox="0 0 {W} {h}" role="img" preserveAspectRatio="none" style="height:{h * 5 // 6}px">']
+    out = [f'<svg class="sv" viewBox="0 0 {W} {h}" role="img" aria-label="{esc(alt)}" preserveAspectRatio="none" style="height:{h * 5 // 6}px">']
     for i, v in enumerate(vals):
         bh = (h - top) * v / mx
         out.append(f'<rect x="{i * bw + bw * .12:.1f}" y="{h - bh:.1f}" width="{bw * .76:.1f}" height="{bh:.1f}"><title>{esc(labels[i])}: {v:,}{unit}</title></rect>')
@@ -324,7 +325,7 @@ def stats():
         c = sum((f[k] - e) ** 2 / e for k in range(1, 46))
         return (f'<p class="note">점선은 완전히 고르게 나왔을 때의 기대값({e:.1f}회)입니다. 카이제곱 값 {c:.1f} (자유도 44, 5% 기준선 60.5) — '
                 + ("기준선 아래라 '고르게 나온 것과 구별되지 않음'." if c < 60.48 else "기준선을 넘음(회차가 적을수록 우연한 쏠림이 커 보입니다).") + "</p>"
-                + svg_bars([f[k] for k in range(1, 46)], [str(k) for k in range(1, 46)], exp=e, label_every=4, unit="회"))
+                + svg_bars([f[k] for k in range(1, 46)], [str(k) for k in range(1, 46)], exp=e, label_every=4, unit="회", alt=f"최근 {len(ds)}회 번호별 출현 횟수 막대그래프"))
     PER = [("전체", N), ("최근 100회", 100), ("최근 50회", 50), ("최근 20회", 20)]
     fbar = ('<div class="seg" role="group" aria-label="기간 선택">' + "".join(
         f'<button type="button" data-p="{i}" aria-pressed="{str(i == 0).lower()}">{t}</button>' for i, (t, _) in enumerate(PER)) + "</div>"
@@ -368,11 +369,11 @@ def stats():
         yrows.append(f"<tr><td>{y}</td><td>{len(ds)}</td><td>{won(avg_s) if avg_s else '-'}</td>"
                      f"<td>{sum(d['w'][0] for d in ds) / len(ds):.1f}명</td>"
                      f"<td>{won(sum(d['a'][0] for d in w) // len(w)) if w else '-'}</td></tr>")
-    ybar = svg_bars(ysales, [y[2:] for y in sorted(yrs)], h=160, label_every=2, unit="억 원")
+    ybar = svg_bars(ysales, [y[2:] for y in sorted(yrs)], h=160, label_every=2, unit="억 원", alt="연도별 회차당 평균 판매액 막대그래프")
     # 합계 분포
     bins = Counter(min(sum(d["n"]) // 20, 12) for d in D)
     blabels = [f"{b * 20}~{b * 20 + 19}" if b < 12 else "240~" for b in range(1, 13)]
-    sbar = svg_bars([bins[b] for b in range(1, 13)], blabels, h=160, label_every=2, unit="회")
+    sbar = svg_bars([bins[b] for b in range(1, 13)], blabels, h=160, label_every=2, unit="회", alt="당첨번호 합계 분포 막대그래프")
     # 홀짝
     tot = comb(45, 6)
     odd = Counter(sum(k % 2 for k in d["n"]) for d in D)
@@ -530,7 +531,7 @@ def tools():
 <section class="card" id="odds">
   <h2>확률과 기대값</h2>
   <p class="note">당첨금은 최근 1년 1인당 평균입니다. 기대값은 1,000원짜리 한 게임이 평균적으로 돌려주는 돈입니다.</p>
-  <div class="tblwrap"><table class="rep"><tr><th>등수</th><th>조건</th><th>확률</th><th>평균 당첨금</th><th>세후</th><th>기대값</th></tr>{rows}</table></div>
+  <div class="tblwrap" tabindex="0" role="region" aria-label="옆으로 밀어 보는 표"><table class="rep"><tr><th>등수</th><th>조건</th><th>확률</th><th>평균 당첨금</th><th>세후</th><th>기대값</th></tr>{rows}</table></div>
   <p class="note" style="color:var(--ink2)">한 게임 1,000원의 기대값은 세금 전 <b>약 {ev:.0f}원</b>, 세금 뒤 <b>약 {evn:.0f}원</b>입니다. 어떤 번호를 골라도 당첨 확률은 같습니다.</p>
 </section>
 <section class="card" id="sim">
@@ -688,6 +689,18 @@ def doc_pages():
 </article>""")
 
 
+def not_found():
+    """없는 주소로 들어왔을 때 GitHub Pages가 보여 주는 화면. 어느 깊이의 주소에서든 링크가 맞도록 <base>를 넣음"""
+    page("404.html", "페이지를 찾을 수 없어요", "요청한 페이지가 없습니다.", f"""<section class="card">
+  <h1>페이지를 찾을 수 없어요</h1>
+  <p class="note">주소가 잘못됐거나 아직 추첨하지 않은 회차입니다. 회차 리포트는 제1회부터 제{N}회까지 있습니다.</p>
+  <p class="row"><a class="btn primary" href="./">처음으로</a><a class="btn" href="report/">회차 리포트 목록</a></p>
+</section>""", '<meta name="robots" content="noindex">')
+    p = os.path.join(OUT, "404.html")
+    s = open(p, encoding="utf-8").read().replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="/luckylab/">', 1)
+    with open(p, "w", encoding="utf-8", newline="\n") as f: f.write(s)
+
+
 def sitemap():
     urls = [("", "daily", "1.0"), ("report/", "weekly", "0.8"), ("stats.html", "weekly", "0.8"), ("tools.html", "weekly", "0.8"), ("method.html", "monthly", "0.6"),
             ("about.html", "monthly", "0.5"), ("terms.html", "yearly", "0.2"), ("privacy.html", "yearly", "0.2")]
@@ -698,7 +711,7 @@ def sitemap():
 
 
 if __name__ == "__main__":
-    reports(); report_index(); stats(); tools(); doc_pages(); sitemap()
+    reports(); report_index(); stats(); tools(); doc_pages(); not_found(); sitemap()
     # 자체 점검: 최신 회차 리포트에 당첨번호가 들어갔는지
     s = open(os.path.join(OUT, f"report/{N}.html"), encoding="utf-8").read()
     assert all(f">{k}</span>" in s for k in LAST["n"]) and f"제{N}회" in s, "최신 회차 리포트 이상"

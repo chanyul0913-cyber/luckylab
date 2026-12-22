@@ -4,6 +4,7 @@ on:
   schedule:
     # 추첨은 토요일 20:35 KST, 동행복권 발표는 보통 20:45~21:00. GitHub 예약 실행은 몇~십몇 분 늦어질 수 있음
     # 토 20:45~21:50은 10분마다 확인 (새 회차가 없으면 배포 없이 바로 끝냄 — 아래 FAST)
+    # 예약이 몇 시간 밀린 적이 있어(2026-12-19) 토요일 밤은 watch.yml(지킴이)이 먼저 맡고, 아래 예약은 보조
     - cron: "45,55 11 * * 6"  # 토 20:45·20:55 KST
     - cron: "*/10 12 * * 6"   # 토 21:00~21:50 KST 10분마다
     - cron: "30 14 * * 6"   # 토 23:30 KST
@@ -45,7 +46,9 @@ jobs:
       - name: 토요일 밤 10분 간격 실행은 새 회차가 없으면 여기서 끝냄
         id: chk
         run: |
-          if [ "$FAST" = "true" ] && git diff --quiet data.js; then echo "아직 새 회차 없음 — 다음 확인 때 다시"; echo "go=false" >> $GITHUB_OUTPUT
+          # 저장소가 아니라 '공개된' data.js와 비교: 지난 실행이 저장만 하고 공개에 실패했으면 다시 배포하게
+          curl -fsS -m 20 "https://chanyul0913-cyber.github.io/luckylab/data.js?chk=${{ github.run_id }}" -o /tmp/live.js || cp data.js /tmp/live.js
+          if [ "$FAST" = "true" ] && git diff --quiet data.js && cmp -s data.js /tmp/live.js; then echo "아직 새 회차 없음 — 다음 확인 때 다시"; echo "go=false" >> $GITHUB_OUTPUT
           else echo "go=true" >> $GITHUB_OUTPUT; fi
       - name: 포브스 실시간 부자 순위 받기 (실패하면 기존 순위 유지)
         if: steps.chk.outputs.go == 'true'
@@ -65,7 +68,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add lotto645.csv data.js dl.js rich.js dlhist.json
-          git diff --cached --quiet || { git commit -m "data: 자동 갱신 (로또 회차·포브스 순위)"; git push; }
+          git diff --cached --quiet || { git commit -m "data: 자동 갱신 (로또 회차·포브스 순위)"; git push || { git pull --rebase && git push; }; }  # 그사이 다른 커밋이 올라왔으면 받아서 다시
       - name: 사이트 파일 모으기
         if: steps.chk.outputs.go == 'true'
         run: |

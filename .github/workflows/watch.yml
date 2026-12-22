@@ -1,0 +1,29 @@
+name: 토요일 추첨 지킴이
+
+# 낮에 미리 켜져 기다리다가 새 회차가 뜨면 update.yml(데이터 갱신·배포)을 바로 시킨다.
+# 예약이 몇 시간 밀려도 하나는 제때 켜지게 여러 번 예약. 먼저 켜진 하나만 일하고 나머지는 줄을 섰다가 할 일이 없으면 끝난다.
+on:
+  schedule:
+    - cron: "17 6 * * 6"    # 토 15:17 KST
+    - cron: "47 7 * * 6"    # 토 16:47 KST
+    - cron: "17 9 * * 6"    # 토 18:17 KST
+    - cron: "47 10 * * 6"   # 토 19:47 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # update.yml 실행시키기
+
+concurrency:
+  group: watch   # 배포(pages)와 따로 — 기다리는 동안 다른 배포를 막지 않게
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 wait_draw.py --test && python3 -u wait_draw.py

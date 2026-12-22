@@ -39,6 +39,17 @@
     r.wins.sort((a, b) => a.k - b.k || b.d.no - a.d.no);
     return r;
   }
+  // ---------- 인기도: 남들도 많이 사는 번호인가 (TOOLS.pop은 make_pages.py popularity(), 5등 당첨자 수로 추정) ----------
+  const heat = g => Math.exp(g.reduce((s, x) => s + TOOLS.pop[x], 0)), HEAT = D.map(d => heat(d.n)).sort((a, b) => a - b); // 비교 기준: 역대 당첨번호(무작위 조합 표본)
+  function habits(g) { // 번호별 인기로는 안 잡히는, 사람들이 즐겨 고르는 무늬
+    const gap = g.slice(1).map((x, i) => x - g[i]), row = new Set(g.map(x => Math.ceil(x / 7))), col = new Set(g.map(x => x % 7));
+    return [gap.every(x => x === gap[0]) && "간격이 똑같은 번호", !gap.every(x => x === 1) && /1,1,1/.test(gap.map(x => x === 1 ? 1 : 0).join()) && "4개 이상 연속 번호",
+      g[5] <= 31 && "모두 31 이하(생일 숫자)", (row.size <= 2 || col.size <= 2) && "용지 한두 줄에 몰린 모양", D.some(d => d.n.join() === g.join()) && "이미 1등이었던 번호"].filter(Boolean);
+  }
+  function heatNote(g) {
+    const h = heat(g), v = Math.round((h - 1) * 100), top = HEAT.filter(x => x < h).length / N * 100, bad = habits(g);
+    return `<p class="note">👥 <b>인기도 ${h.toFixed(2)}배</b> — ${Math.abs(v) < 3 ? "보통입니다. 1등이 되면 나눌 사람 수도 평균 정도로 예상됩니다." : `1등이 되면 나눌 사람이 평균보다 <b>약 ${Math.abs(v)}% ${v > 0 ? "많을" : "적을"}</b> 것으로 추정됩니다.`} 역대 당첨번호 100개 중 ${Math.round(top)}개보다 많이 팔리는 번호입니다.${bad.length ? ` <b>⚠️ ${bad.join(", ")}</b>: 이런 모양은 즐겨 고르는 사람이 많아 실제로는 더 겹칠 수 있습니다.` : ""}</p>`;
+  }
   $("pastGo").onclick = () => {
     const { games, bad } = parse($("pastIn").value), list = games.slice(0, 10);
     $("pastErr").hidden = !!games.length && !bad.length && games.length <= 10;
@@ -48,6 +59,7 @@
       const r = past(g), odd = g.filter(x => x % 2).length, hi = g.filter(x => x >= 32).length, sum = g.reduce((a, b) => a + b, 0);
       return `<div class="tool-item"><div class="balls sm">${g.map(x => ball(x)).join("")}</div>
         <p class="note">합계 ${sum} (흔한 범위 100~176) · 홀짝 ${odd}:${6 - odd} · 32 이상 ${hi}개 · AC값 ${ac(g)} (7 이상이 약 85%) · 끝수합 ${g.reduce((a, x) => a + x % 10, 0)}</p>
+        ${heatNote(g)}
         <table class="rep"><tr>${[1, 2, 3, 4, 5].map(k => `<th>${k}등</th>`).join("")}</tr><tr>${[1, 2, 3, 4, 5].map(k => `<td>${r.cnt[k]}번</td>`).join("")}</tr></table>
         <p class="note">제1회~제${N}회에 매번 샀다면 쓴 돈 <b>${won(r.cost)}</b>, 받은 돈 <b>${won(r.sum)}</b>(세금 전) → <b>${won(r.sum - r.cost)}</b></p>
         ${r.wins.length ? `<p class="note">좋았던 회차: ${r.wins.slice(0, 5).map(w => `${link(w.d.no)} ${w.k}등`).join(" · ")}</p>` : ""}</div>`;
@@ -164,6 +176,8 @@
     ok(wheel(8, 6, 6).length === 28, "전체 조합 수");
     const L = D[N - 1]; ok(past(L.n).cnt[1] >= 1 && past(L.n).wins[0].k === 1, "역대 성적: 1등 조합");
     ok(together([L.n[0]]).ds.every(d => d.n.includes(L.n[0])) && Math.abs(together([1]).exp - N * 6 / 45) < .01, "함께 나온 번호");
+    ok(TOOLS.pop.length === 46 && Math.abs(TOOLS.pop.reduce((a, b) => a + b)) < .01 && Math.abs(HEAT[N >> 1] - 1) < .05 && HEAT[0] > .5 && HEAT[N - 1] < 2, "인기도 범위");
+    ok(habits([1, 2, 3, 4, 5, 6]).length === 3 && habits([3, 10, 17, 24, 31, 38]).length === 2 && habits([5, 6, 7, 8, 20, 41]).join() === "4개 이상 연속 번호" && !habits([3, 12, 19, 27, 34, 42]).length && habits(L.n).includes("이미 1등이었던 번호"), "인기 무늬 경고");
     ok(ac([1, 2, 3, 4, 5, 6]) === 0, "AC값"); ok(parse("1. 1 2 3 4 5 6\n2. 1 1 2 3 4 5").bad.join() === "2", "번호 읽기");
     return bad;
   };

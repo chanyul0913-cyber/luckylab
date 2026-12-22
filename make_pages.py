@@ -302,6 +302,31 @@ def svg_bars(vals, labels, h=180, exp=None, label_every=1, unit="", alt=""):
 
 
 CHI_FIX = 44 / 39   # 비복원 추첨 보정 (js/core.js와 같은 값, 이유도 거기)
+# ---------- 번호별 인기도 (사람들이 어떤 번호를 많이 사나) ----------
+# 많이 팔린 번호가 나온 회차는 5등이 판매량에 비해 많다. 회차별 5등 수를 당첨번호로 회귀해 번호별 인기를 거꾸로 추정한다
+def popularity(ds):
+    """번호별 로그 인기도 th[1..45] (평균 0). 조합의 인기 배율 = exp(6개 합)"""
+    A = [[float(i == j) for j in range(45)] for i in range(45)]; B = [0.0] * 45   # 대각선 1은 수치 안정용(능형 회귀)
+    ys = [d["w"][4] / (d["sales"] / 1000 * 182780 / comb(45, 6)) for d in ds]; mu = sum(ys) / len(ys)
+    for d, y in zip(ds, ys):
+        z = [(k in d["n"]) - 6 / 45 for k in range(1, 46)]
+        for i in range(45):
+            B[i] += z[i] * (y - mu)
+            for j in range(45): A[i][j] += z[i] * z[j]
+    for i in range(45):                                   # 가우스 소거 (A가 양의 정부호라 자리 바꿈 불필요)
+        for r in range(i + 1, 45):
+            f = A[r][i] / A[i][i]; B[r] -= f * B[i]
+            for c in range(i, 45): A[r][c] -= f * A[i][c]
+    x = [0.0] * 45
+    for i in reversed(range(45)): x[i] = (B[i] - sum(A[i][c] * x[c] for c in range(i + 1, 45))) / A[i][i]
+    return [0.0] + [b / (3 / 6 - 3 / 39) for b in x]      # 5등은 당첨번호 6개 중 3개(나머지 39개 중 3개)를 고른 게임이라 그만큼 환산
+
+
+PSRC = [d for d in D if d["no"] >= 262 and d["sales"] and d["w"][4]]
+POP = popularity(PSRC)
+POPPCT = [t * 39 / 44 * 100 for t in POP]                 # 그 번호가 든 게임이 평균보다 몇 % 많은가
+
+
 def stats():
     v = f"?v={VER}" if VER else ""
     freq = Counter(k for d in D for k in d["n"])
@@ -407,6 +432,14 @@ def stats():
     grows = "".join(f"<tr><td>{t}</td>{crowd([d for d in S if f(d)])}</tr>" for t, f in
                     [("32 이상 0개 (생일 숫자만)", lambda d: hi(d) == 0), ("32 이상 1개", lambda d: hi(d) == 1), ("32 이상 2개", lambda d: hi(d) == 2),
                      ("32 이상 3개", lambda d: hi(d) == 3), ("32 이상 4개 이상", lambda d: hi(d) >= 4), ("전체", lambda d: True)])
+    # 인기 번호: 용지 모양 색칠 + 앞 회차로 만든 예측을 뒤 회차 1등 수로 검증
+    pcells = "".join(f'<button type="button" data-n="{k}" style="background:rgba({"207,58,48" if POPPCT[k] > 0 else "40,114,191"},{min(abs(POPPCT[k]) / 7, 1) * .42:.2f})" '
+                     f'aria-label="{k}번 {POPPCT[k]:+.1f}퍼센트, 기록 보기"><b>{k}</b><small>{POPPCT[k]:+.1f}</small></button>' for k in range(1, 46))
+    byp = sorted(range(1, 46), key=lambda k: -POPPCT[k])
+    half = len(PSRC) // 2
+    th = popularity(PSRC[:half]); late = sorted(PSRC[half:], key=lambda d: sum(th[k] for k in d["n"])); q = len(late) // 3
+    vrows = "".join(f'<tr><td>{t}</td><td>{len(g)}회</td><td>{sum(d["w"][0] for d in g) / (sum(d["sales"] for d in g) / 1000 / tot):.2f}배</td></tr>'
+                    for t, g in [("덜 팔릴 것으로 본 번호", late[:q]), ("보통", late[q:-q]), ("많이 팔릴 것으로 본 번호", late[-q:])])
     btop = "".join(f'<div class="mini">{ball(k)}<span>{c}회</span></div>' for k, c in sorted(bfreq.items(), key=lambda x: (-x[1], x[0]))[:5])
     body = f"""<p class="crumbs"><a href="./">처음</a> › 통계 대시보드</p>
 <section class="card">
@@ -456,6 +489,17 @@ def stats():
   <div><h2>AC값(번호 간격의 다양함)</h2><table class="rep"><tr><th>AC값</th><th>회차</th><th>실제</th><th>이론</th></tr>{arows}</table>
   <p class="note">국내 분석 사이트들이 자주 쓰는 지표입니다. 번호끼리의 차이가 다양할수록 크며 0~10입니다. 'AC 7 이상이 잘 나온다'는 말은 그런 조합이 원래 많기 때문입니다.</p></div>
 </section>
+<section class="card" id="popnum">
+  <h2>사람들이 많이 사는 번호</h2>
+  <p class="note">제262회부터 {len(PSRC):,}회의 <b>판매량과 5등 당첨자 수</b>로 거꾸로 계산한 추정값입니다. 많이 팔린 번호가 나온 회차는 당첨자가 그만큼 많습니다. 숫자는 그 번호가 든 게임이 평균보다 몇 % 많이(<b>+ 빨강</b>) 또는 적게(<b>- 파랑</b>) 팔리는지입니다. 번호를 누르면 전체 기록이 열립니다.</p>
+  <div class="popgrid">{pcells}</div>
+  <div class="grid2"><div><h3>많이 팔리는 번호</h3><div class="pairTop">{"".join(f'<div class="mini">{nball(k)}<span>{POPPCT[k]:+.1f}%</span></div>' for k in byp[:6])}</div></div>
+  <div><h3>적게 팔리는 번호</h3><div class="pairTop">{"".join(f'<div class="mini">{nball(k)}<span>{POPPCT[k]:+.1f}%</span></div>' for k in byp[:-7:-1])}</div></div></div>
+  <h3>이 추정은 믿을 만한가</h3>
+  <p class="note">앞쪽 {half}회만으로 인기도를 만든 뒤, 계산에 쓰지 않은 뒤쪽 {len(late)}회의 <b>실제 1등 수</b>와 비교했습니다. 1배 = 판매량에서 기대되는 1등 수.</p>
+  <table class="rep"><tr><th>당첨번호</th><th>회차</th><th>실제 1등</th></tr>{vrows}</table>
+  <p class="note" style="color:var(--ink2)">적게 팔리는 번호를 골라도 당첨 <b>확률</b>은 똑같습니다. 다만 1등이 됐을 때 <b>나눌 사람이 줄어</b> 받는 돈이 늘어날 수 있습니다. 내 번호의 인기도는 <a href="tools.html#past">분석 도구</a>에서 볼 수 있습니다.</p>
+</section>
 <section class="card" id="crowd">
   <h2>당첨금을 덜 나누는 조합은 있나</h2>
   <p class="note">제262회부터 {len(S):,}회 기록입니다. 1배 = 그 회차 판매량에서 기대되는 1등 수. 수동 칸은 <b>사람이 직접 고른</b> 1등만 센 값이라 사람들의 취향이 드러납니다. 지금까지 1등은 자동 {way[0]:,} · 수동 {way[1]:,} · 반자동 {way[2]:,}게임입니다.</p>
@@ -502,11 +546,11 @@ def tools():
 <section class="card">
   <h1>분석 도구</h1>
   <p class="note">제1회~제{N}회 실제 기록으로 직접 계산해 보는 도구입니다. 입력한 번호는 어디로도 전송되지 않습니다.</p>
-  <p class="yrlinks"><a href="#past">역대 성적</a><a href="#pairs">함께 나온 번호</a><a href="#wheel">보장 조합기</a><a href="#tax">실수령액</a><a href="#odds">확률·기대값</a><a href="#sim">구매 시뮬레이터</a></p>
+  <p class="yrlinks"><a href="#past">역대 성적·인기도</a><a href="#pairs">함께 나온 번호</a><a href="#wheel">보장 조합기</a><a href="#tax">실수령액</a><a href="#odds">확률·기대값</a><a href="#sim">구매 시뮬레이터</a></p>
 </section>
 <section class="card" id="past">
-  <h2>내 번호를 매주 샀다면</h2>
-  <p class="note">번호를 넣으면 역대 모든 회차와 맞춰 몇 등이 몇 번 됐는지 보여 줍니다. 한 줄에 6개씩, 10게임까지.</p>
+  <h2>내 번호 역대 성적과 인기도</h2>
+  <p class="note">번호를 넣으면 매주 샀을 때 몇 등이 몇 번 됐는지와, <b>남들도 많이 사는 번호인지</b>를 보여 줍니다. 한 줄에 6개씩, 10게임까지.</p>
   <textarea class="toolIn" id="pastIn" rows="4" aria-label="조회할 번호" placeholder="3 11 19 27 35 42"></textarea>
   <p class="row"><button class="primary" id="pastGo" type="button">조회하기</button><button id="pastMine" type="button">최근 뽑은 번호 불러오기</button></p>
   <p class="warn" id="pastErr" role="alert" hidden></p>
@@ -548,7 +592,7 @@ def tools():
   <p class="row"><label class="inl">매주 <select id="simG"><option>1</option><option selected>5</option><option>10</option></select> 게임</label><label class="inl"><select id="simY"><option>1</option><option selected>10</option><option>30</option></select> 년 동안</label><button class="primary" id="simGo" type="button">사 보기</button></p>
   <div id="simOut" aria-live="polite"></div>
 </section>
-<script>window.TOOLS = {json.dumps({"net": nets}, separators=(",", ":"))};</script>
+<script>window.TOOLS = {json.dumps({"net": nets, "pop": [round(t, 4) for t in POP]}, separators=(",", ":"))};</script>
 <script src="data.js{v}"></script>
 <script src="js/tools.js{v}"></script>""")
 
@@ -642,10 +686,12 @@ def doc_pages():
 <li><b>나눠 갖는 정도</b>: 회차별 판매 게임 수를 {ODDS.split("분")[0]}으로 나눈 기대 1등 수와 실제 1등 수를 비교합니다.</li>
 </ul>
 
-<h2>7. 재미용 기능</h2>
+<h2>7. 번호별 인기도</h2>
+<p>복권 회사는 번호별 판매량을 공개하지 않습니다. 대신 회차별 5등 당첨자 수를 판매량에서 기대되는 수로 나누고, 이를 당첨번호 6개로 회귀(능형 회귀)해 번호마다 얼마나 더 팔리는지 추정합니다. 앞쪽 절반 회차로 만든 추정이 뒤쪽 절반의 실제 1등 수와도 맞는지 <a href="stats.html#popnum">통계 화면</a>에서 매주 다시 확인해 공개합니다. 번호를 하나씩 더한 값이라 1-2-3-4-5-6이나 용지 한 줄 같은 <b>무늬의 인기</b>는 담지 못해, 분석 도구에서 따로 경고합니다. 당첨 확률과는 관계가 없습니다.</p>
+<h2>8. 재미용 기능</h2>
 <p>사주 오행형, 만세력형, 유명인사주형, 별자리형, 점성술형과 '이번 주 화제의 전략 TOP3'는 <b>통계적 근거가 없는 오락 기능</b>입니다. 백테스트 성적은 똑같이 공개합니다.</p>
 
-<h2>8. 한계</h2>
+<h2>9. 한계</h2>
 <p>로또는 매 회차 독립된 무작위 추첨입니다. 과거 기록은 다음 번호를 알려 주지 않습니다. 로분소가 줄 수 있는 실제 이점은 '다른 사람과 덜 겹치는 조합'뿐입니다.</p>
 <p class="note">분석 코드 전체: <a href="{REPO}" rel="noopener" target="_blank">공개 저장소</a></p>
 </article>""")

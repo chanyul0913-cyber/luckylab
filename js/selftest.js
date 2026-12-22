@@ -60,6 +60,10 @@ window.selfTest = async function selfTest() {
     const pg = parseGames("로또 6/45 제1251회 분석 조합\n1. 2 15 20 32 40 43 (유명인사주형)\n2. 45 1 7 15 19 37\n3. 1 2 3 4 5 46\nhttps://x.io/0913/");
     if (pg.games.length !== 2 || pg.games[1].join() !== "1,7,15,19,37,45" || pg.bad.join() !== "4") problems.push("유닛: parseGames(당첨 확인 번호 읽기) 이상");
     if ([[6, 0], [5, 1], [5, 0], [4, 1], [3, 0], [2, 1]].map(([h, b]) => prizeRank(h, b)).join() !== "1,2,3,4,5,0") problems.push("유닛: prizeRank(등수 계산) 이상");
+    const wf = withFix(pick6, rng(3), 0, new Set([7, 40]), new Set([1, 2, 3])), focR = rng(5), fp = focusPool([[7, 40]], 2, focR, LIVE, new Set([1, 2, 3]));
+    const fpk = focusPick(fp.filter(x => x !== 7 && x !== 40), [], [], focR, LIVE, [7, 40]);
+    if (!ok6(wf) || !wf.includes(7) || !wf.includes(40) || wf.some(x => x < 4) || fixPossible(new Set([1, 2, 3]), new Set())) problems.push("유닛: 고정수·제외수(withFix) 이상");
+    if (fp.some(x => x < 4) || !ok6(fpk) || !fpk.includes(7) || !fpk.includes(40)) problems.push("유닛: 모아서 뽑기 고정수·제외수 이상");
     const wasFC = btFromCache; saveBTCache(); const okc = loadBTCache(); btFromCache = wasFC;   // 캐시 저장→읽기 왕복(화면 표시는 원래대로)
     if (!okc) problems.push("유닛: 백테스트 캐시 저장→읽기 실패");
   }

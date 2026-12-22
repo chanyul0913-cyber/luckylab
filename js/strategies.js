@@ -175,6 +175,34 @@ function applyTop3() {
 }
 
 let choice = SKEYS.slice(0, 5), current = [];
+// 고정수·제외수(2026-12-22): 전략이 뽑은 번호에서 제외수를 빼고 고정수를 넣음. 백테스트에는 영향 없음(generate에서만 씀)
+const FIX_MAX = 4, BAN_MAX = 20, fixed = new Set(), banned = new Set();
+function withFix(fn, R, i, fx = fixed, bn = banned) {
+  if (!fx.size && !bn.size) return fn(R, undefined, i);
+  const s = [...fx];
+  for (let t = 0; t < 40 && s.length < 6; t++) for (const x of shuffle(fn(R, undefined, i), R)) if (s.length < 6 && !bn.has(x) && !s.includes(x)) s.push(x);
+  return s.sort((a, b) => a - b);
+}
+function fixPossible(fx = fixed, bn = banned) { // 고정수·제외수로 제외 규칙을 지키는 조합이 나올 수 있는지 미리 확인
+  const R = rng(1); for (let t = 0; t < 3000; t++) if (okShape(withFix(pick6, R, 0, fx, bn))) return true;
+  return false;
+}
+function renderFix() {
+  $("fixGrid").innerHTML = NUMS.map(k => { const f = fixed.has(k), b = banned.has(k);
+    return `<button type="button" data-k="${k}" class="${f ? ballCls(k) : b ? "ban" : ""}" aria-label="${k}번 ${f ? "고정" : b ? "제외" : "선택 안 함"}">${k}</button>`; }).join("");
+  const L = s => [...s].sort((a, b) => a - b).join(", ");
+  $("fixSum").textContent = fixed.size || banned.size ? [fixed.size ? `고정 ${L(fixed)}` : "", banned.size ? `제외 ${L(banned)}` : ""].filter(Boolean).join(" · ") : "선택 안 함";
+}
+$("fixGrid").onclick = e => { // 누를 때마다 고정 → 제외 → 해제 (고정이 다 찼으면 바로 제외)
+  const k = +(e.target.dataset.k || 0); if (!k) return;
+  if (fixed.has(k)) { fixed.delete(k); if (banned.size < BAN_MAX) banned.add(k); }
+  else if (banned.has(k)) banned.delete(k);
+  else if (fixed.size < FIX_MAX) fixed.add(k);
+  else if (banned.size < BAN_MAX) banned.add(k);
+  renderFix(); $("fixGrid").querySelector(`[data-k="${k}"]`).focus();
+};
+$("fixClear").onclick = () => { fixed.clear(); banned.clear(); renderFix(); };
+renderFix();
 function renderRows() {
   const n = +$("gameCount").value;
   while (choice.length < n) choice.push(SKEYS[choice.length % 5]);
@@ -213,17 +241,18 @@ function btRanking() {
 // 만들고 모아서 뽑기 게임들은 모두 그 안에서 6개를 고름(사용자 요청으로 다른 게임 번호는 재료로 안 씀). 제외 규칙(okShape)은 그대로, 다른 게임과는 4개까지만 겹침.
 // 한 줄의 1등 확률은 바뀌지 않음 — 당첨번호가 묶음 안에 들면 한 줄에 몰려 맞고, 아니면 함께 빗나감
 const focusSize = g => Math.min(15, Math.max(10, 7 + g));
-function focusPool(base, g, R, c = LIVE) { // 다른 게임 번호 순서대로 모으고, 모자라면 무작위 게임으로 채움
-  const K = focusSize(g), pool = [], add = s => { for (const x of s) if (pool.length < K && !pool.includes(x)) pool.push(x); };
+function focusPool(base, g, R, c = LIVE, ban = new Set()) { // 다른 게임 번호 순서대로 모으고, 모자라면 무작위 게임으로 채움
+  const K = focusSize(g), pool = [], add = s => { for (const x of s) if (pool.length < K && !pool.includes(x) && !ban.has(x)) pool.push(x); };
   base.forEach(add);
   for (let t = 0; pool.length < K && t < 100; t++) { let s, n = 0; do s = pick6(R); while (++n < 500 && !okShape(s, c)); add(s); }
   return pool.sort((a, b) => a - b);
 }
-function focusPick(pool, keep0, used, R, c = LIVE) { // 묶음 안에서 6개 (keep0: 살리고 싶은 번호)
+function focusPick(pool, keep0, used, R, c = LIVE, must = []) { // 묶음 안에서 6개 (keep0: 살리고 싶은 번호, must: 꼭 넣을 고정수)
+  const lim = Math.max(4, 2 + must.length);
   for (let t = 0; t < 3000; t++) {
-    const keep = shuffle(keep0, R).slice(0, t < 30 ? keep0.length : Math.floor(R() * (keep0.length + 1)));
+    const keep = must.concat(shuffle(keep0, R).slice(0, t < 30 ? keep0.length : Math.floor(R() * (keep0.length + 1))));
     const s = keep.concat(shuffle(pool.filter(x => !keep.includes(x)), R).slice(0, 6 - keep.length)).sort((a, b) => a - b);
-    if (okShape(s, c) && used.every(p => p.filter(x => s.includes(x)).length <= 4 && p.join() !== s.join())) return s;
+    if (okShape(s, c) && used.every(p => p.filter(x => s.includes(x)).length <= lim && p.join() !== s.join())) return s;
   }
   return null; // 규칙에 맞는 조합을 못 찾음(거의 없음)
 }
@@ -266,6 +295,12 @@ function showFocusSim() {
     + `</table>한 줄씩 보면 두 방식의 성적은 사실상 같습니다(줄마다 1등 확률이 똑같기 때문). 모아서 뽑기는 '여러 줄에 흩어져 맞는 일'이 줄고, 대신 맞을 땐 한 줄에 몰리고 빗나갈 땐 모든 줄이 함께 빗나갑니다.</details>`;
 }
 function generate() {
+  if ((fixed.size || banned.size) && !fixPossible()) {
+    current = []; $("copy").disabled = $("share").disabled = true; $("poolNote").innerHTML = "";
+    choice.forEach((_, i) => { $("res" + i).innerHTML = ""; $("why" + i).innerHTML = i ? "" : "<b>고정수·제외수를 바꿔 주세요.</b> 지금 고른 번호로는 제외 규칙(연속 번호·구간 몰림 등)을 지키는 조합이 나오지 않습니다."; });
+    return;
+  }
+  const lim = 2 + fixed.size; // 게임끼리 겹쳐도 되는 개수(고정수는 모든 게임에 들어가므로 그만큼 더)
   const seed = (Math.random() * 2 ** 31) | 0; current = [];
   const ranking = choice.includes("btop") ? btRanking() : [];
   let btIdx = 0;
@@ -289,13 +324,15 @@ function generate() {
     if (k === "celeb" && !celebPlan()) { $("res" + i).innerHTML = ""; $("why" + i).innerHTML = `<b>${name}</b> · 유명인 사주를 계산하지 못했습니다. 인터넷 연결을 확인하세요.`; return; }
     const R = k === "quantum" ? cryptoR : rng(seed + i * 7919);
     let s, tries = 0;
-    do s = fn(R, undefined, i); while (++tries < 5000 && (!okShape(s) || current.some(c => c.s && c.s.filter(x => s.includes(x)).length > 2)));
+    do s = withFix(fn, R, i); while (++tries < 5000 && (!okShape(s) || current.some(c => c.s && c.s.filter(x => s.includes(x)).length > lim)));
+    if ((fixed.size || banned.size) && (!okShape(s) || current.some(c => c.s && c.s.join() === s.join()))) {
+      $("res" + i).innerHTML = ""; $("why" + i).innerHTML = `<b>${name}</b> · 고정수·제외수에 맞는 새 조합을 찾지 못했습니다. 다시 누르거나 고른 번호를 줄여 주세요.`; return; }
     current.push({ name, s, k, i });
   });
   const fg = current.filter(c => c.k === "__focus");
   if (fg.length) {
-    const R = rng(seed + 104729), used = current.filter(c => c.s).map(c => c.s), pool = focusPool([], fg.length, R); // 다른 게임 번호는 쓰지 않음
-    for (const c of fg) { c.s = focusPick(pool, [], used, R); if (c.s) used.push(c.s); }
+    const R = rng(seed + 104729), used = current.filter(c => c.s).map(c => c.s), pool = focusPool([[...fixed]], fg.length, R, LIVE, banned); // 다른 게임 번호는 쓰지 않음(고정수만 먼저 넣음)
+    for (const c of fg) { c.s = focusPick(pool.filter(x => !fixed.has(x)), [], used, R, LIVE, [...fixed]); if (c.s) used.push(c.s); }
     $("poolNote").innerHTML = `🎯 <b>모아서 뽑기 묶음</b> ${pool.length}개: ${pool.join(" ")} — 다른 게임과 상관없이 무작위로 만들고, ${fg.length > 1 ? `모아서 뽑기 ${fg.length}게임을 모두 이 안에서 골랐습니다.` : "이 안에서 골랐습니다(2게임 이상 고르면 한 줄에 몰리는 효과가 납니다)."} 한 줄의 1등 확률은 다른 전략과 같습니다.`;
   } else $("poolNote").innerHTML = "";
   current = current.filter(c => c.s || ($("res" + c.i).innerHTML = "", $("why" + c.i).innerHTML = "<b>🎯 모아서 뽑기</b> · 묶음 안에서 규칙에 맞는 조합을 찾지 못했습니다. 다시 눌러 주세요.", false));
@@ -303,6 +340,7 @@ function generate() {
     const odd = s.filter(x => x % 2).length;
     $("res" + i).innerHTML = s.map(ball).join("");
     $("why" + i).innerHTML = `<b>${name}</b>${k === "__focus" ? " (묶음 안에서 고름)" : ""} · 합 ${s.reduce((a, b) => a + b, 0)} · 홀짝 ${odd}:${6 - odd}`
+      + (fixed.size ? ` · 고정 ${s.filter(x => fixed.has(x)).join(", ")}` : "")
       + (k === "saju" ? ` · 오행 ${s.map(numOh).join("")}` : "")
       + (k === "astro" ? ` · 수비 ${s.map(dr).join("")}` : "")
       + (k === "zodiac" ? ` · 별자리 ${s.map(x => SIGNS[(x - 1) % 12][1]).join("")}` : "")

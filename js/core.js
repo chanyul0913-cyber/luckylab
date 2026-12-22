@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 if (!window.LOTTO) { $("meta").textContent = "data.js가 없습니다. fetch_lotto.py를 먼저 실행하세요."; throw new Error("no data"); }
 
 // ---------- 데이터 ----------
-const D = LOTTO.map(r => ({ no: r[0], ymd: r[1], n: r.slice(2, 8), b: r[8], w1: r[9], a1: r[10], sales: r[11], a2: r[13], a3: r[15] })); // a2·a3: 2·3등 1인당 당첨금(예전 data.js엔 없음)
+const D = LOTTO.map(r => ({ no: r[0], ymd: r[1], n: r.slice(2, 8), b: r[8], w1: r[9], a1: r[10], sales: r[11], a2: r[13], a3: r[15], way: r.slice(16, 19) })); // a2·a3: 2·3등 1인당 당첨금(예전 data.js엔 없음)
 const N = D.length, LAST = D[N - 1];
 const NUMS = Array.from({ length: 45 }, (_, i) => i + 1);
 const C = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; };
@@ -47,10 +47,15 @@ $("facts").innerHTML = [`전 회차 <b>${N.toLocaleString()}회</b> 분석`, "�
 document.querySelector('.top nav a[href="#statsFold"]').addEventListener("click", () => { $("statsFold").open = true; });
 const drawDateTxt = (() => { const d = new Date(+LAST.ymd.slice(0, 4), +LAST.ymd.slice(4, 6) - 1, +LAST.ymd.slice(6) + NEXT_DAYS);
   return `${d.getMonth() + 1}월 ${d.getDate()}일 토요일 20:35`; })();
+// 남은 날짜는 한국 날짜 기준, 1등 총 당첨금은 당첨자가 있던 최근 10회 평균
+const dday = (() => { const k = new Date(Date.now() + 9 * 36e5), n = Math.round((Date.UTC(+LAST.ymd.slice(0, 4), +LAST.ymd.slice(4, 6) - 1, +LAST.ymd.slice(6) + NEXT_DAYS) - Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate())) / 864e5);
+  return n > 0 ? `${n}일 남음` : n === 0 ? "오늘" : "추첨 지남"; })();
+const jack10 = (() => { const L = D.filter(d => d.w1).slice(-10); return L.reduce((s, d) => s + d.w1 * d.a1, 0) / L.length; })();
 $("latest").innerHTML = `<h2>지난 회차 실제 당첨번호 — 제${LAST.no}회 <span class="tag">${fmtDate(LAST.ymd)} 추첨 완료</span></h2>
   <p class="warn">⚠️ 이미 끝난 추첨의 결과입니다. <b>추천 번호가 아닙니다.</b> 추천 번호는 아래 '번호 뽑기'에서 버튼을 눌러야 나옵니다.</p>
   <div class="balls" style="margin:10px 0">${LAST.n.map(ball).join("")}<span class="plus">+</span>${ball(LAST.b)}</div>
-  <p class="note">${!LAST.sales && !LAST.w1 ? "1등 당첨금 집계 중 (발표되면 자동 반영)" : LAST.w1 ? `1등 ${LAST.w1}명 · 1인당 ${won(LAST.a1)}` : "1등 당첨자 없음"} · ${SALE_CLOSED ? `제${LAST.no + 1}회 판매 마감 · ` : ""}다음 추첨은 제${NEXT}회 (${drawDateTxt})</p>
+  <p class="note">${!LAST.sales && !LAST.w1 ? "1등 당첨금 집계 중 (발표되면 자동 반영)" : LAST.w1 ? `1등 ${LAST.w1}명${LAST.way.some(Boolean) ? ` (자동 ${LAST.way[0]} · 수동 ${LAST.way[1]} · 반자동 ${LAST.way[2]})` : ""} · 1인당 ${won(LAST.a1)}` : "1등 당첨자 없음"} · ${SALE_CLOSED ? `제${LAST.no + 1}회 판매 마감 · ` : ""}다음 추첨은 제${NEXT}회 (${drawDateTxt}, ${dday})</p>
+  <p class="note">최근 10회 1등 총 당첨금 평균 ${won(jack10)} — 1등이 여러 명이면 나눠 갖습니다.</p>
   <p class="note"><a href="report/${LAST.no}.html">제${LAST.no}회 분석 리포트 보기 →</a></p>`;
 // 자동 갱신이 멈췄을 때 알림: 다음 추첨 다음 날(일요일) 정오(한국 시각)가 지나도 새 회차가 없으면 경고 (03:00 UTC = 12:00 KST)
 const DATA_STALE = Date.now() > Date.UTC(+LAST.ymd.slice(0, 4), +LAST.ymd.slice(4, 6) - 1, +LAST.ymd.slice(6) + 8, 3, 0);

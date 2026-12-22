@@ -4,6 +4,7 @@
   report/회차.html   회차별 분석 리포트 (1회~최신, 당첨번호·당첨금·번호 특성·추첨 전 상태·딥러닝 예측 비교)
   report/index.html  리포트 목록
   stats.html         통계 대시보드
+  tools.html         분석 도구 (화면 코드는 js/tools.js)
   about.html · method.html · terms.html · privacy.html   서비스 소개·분석 방법론·이용약관·개인정보처리방침
   sitemap.xml        검색엔진 제출용 (위 페이지 전부)
 입력: lotto645.csv, dlhist.json(없으면 딥러닝 비교만 생략)
@@ -15,6 +16,7 @@ import json
 import os
 import sys
 from collections import Counter
+from itertools import combinations
 from math import comb
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
@@ -35,7 +37,8 @@ with open("lotto645.csv", encoding="utf-8") as f:
         D.append({"no": int(v[0]), "ymd": v[1], "n": sorted(int(x) for x in v[2:8]), "b": int(v[8]),
                   "w": [int(v[9]), int(v[11]), int(v[13]), int(v[15]), int(v[17])],
                   "a": [int(v[10]), int(v[12]), int(v[14]), int(v[16]), int(v[18])],
-                  "tot": int(v[19]), "sales": int(v[20])})
+                  "tot": int(v[19]), "sales": int(v[20]),
+                  "way": [int(x) for x in v[21:24]]})   # 1등 자동·수동·반자동 게임 수 (262회부터)
 assert all(d["no"] == i + 1 for i, d in enumerate(D)), "회차가 빠짐없이 이어져야 함"
 N = len(D)
 LAST = D[-1]
@@ -72,6 +75,13 @@ def won(x):
     return f"{x:,}원"
 
 
+def net(a):
+    """세금 뺀 금액: 200만 원까지 비과세, 넘으면 (당첨금-1,000원)의 3억까지 22%·초과분 33% (js/tools.js의 tax와 같은 계산)"""
+    if a <= 2_000_000: return a
+    x = a - 1000
+    return a - (min(x, 3 * 10**8) * 22 + max(0, x - 3 * 10**8) * 33) // 100
+
+
 # ---------- 공통 틀 ----------
 def page(path, title, desc, body, extra_head=""):
     depth = path.count("/")
@@ -79,7 +89,7 @@ def page(path, title, desc, body, extra_head=""):
     home = R or "./"
     v = f"?v={VER}" if VER else ""
     nav = [(f"{home}#pick", "번호 받기"), (f"{home}#checkCard", "당첨 확인"), (f"{R}report/", "회차 리포트"),
-           (f"{R}stats.html", "통계"), (f"{R}method.html", "분석 방법론")]
+           (f"{R}stats.html", "통계"), (f"{R}tools.html", "분석 도구"), (f"{R}method.html", "분석 방법론")]
     navh = "".join(f'<a href="{h}">{t}</a>' for h, t in nav)
     canon = SITE + ("" if path == "index.html" else path.replace("index.html", ""))
     doc = f"""<!doctype html>
@@ -129,7 +139,7 @@ def footer(R):
     <div><h4>데이터 출처</h4><p>당첨번호·당첨금: <a href="https://www.dhlottery.co.kr/" rel="noopener" target="_blank">동행복권</a> 공식 발표<br>마지막 반영: 제{LAST["no"]}회 ({date(LAST["ymd"])})</p></div>
     <div><h4>개인정보</h4><p>입력한 사주·뽑은 번호는 이 기기의 브라우저에만 저장되며 어디로도 전송되지 않습니다.</p></div>
   </div>
-  <p class="links"><a href="{home}">처음으로</a><a href="{R}about.html">서비스 소개</a><a href="{R}method.html">분석 방법론</a><a href="{R}report/">회차 리포트</a><a href="{R}stats.html">통계 대시보드</a><a href="{R}terms.html">이용약관</a><a href="{R}privacy.html"><b>개인정보처리방침</b></a></p>
+  <p class="links"><a href="{home}">처음으로</a><a href="{R}about.html">서비스 소개</a><a href="{R}method.html">분석 방법론</a><a href="{R}report/">회차 리포트</a><a href="{R}stats.html">통계 대시보드</a><a href="{R}tools.html">분석 도구</a><a href="{R}terms.html">이용약관</a><a href="{R}privacy.html"><b>개인정보처리방침</b></a></p>
   <p class="copy">© 2026 로분소 · 동행복권과 무관한 독립 데이터 분석 서비스입니다.</p>
 </footer>"""
 
@@ -175,14 +185,14 @@ def reports():
             prize = ""
         else:
             kpi = f"""<div class="kpis">
-  <div><small>1등 당첨자</small><b>{w[0]:,}명</b></div>
-  <div><small>1등 1인당</small><b>{won(a[0]) if w[0] else "당첨자 없음"}</b></div>
+  <div><small>1등 당첨자</small><b>{w[0]:,}명</b>{f'<small>자동 {d["way"][0]} · 수동 {d["way"][1]} · 반자동 {d["way"][2]}</small>' if sum(d["way"]) else ""}</div>
+  <div><small>1등 1인당</small><b>{won(a[0]) if w[0] else "당첨자 없음"}</b>{f"<small>세금 빼면 약 {won(net(a[0]))}</small>" if w[0] else ""}</div>
   <div><small>총 판매액</small><b>{won(d["sales"]) if d["sales"] else "기록 없음"}</b></div>
   <div><small>총 당첨자</small><b>{d["tot"]:,}명</b></div>
 </div>"""
-            rows = "".join(f"<tr><td>{r}등</td><td>{cond}</td><td>{w[r - 1]:,}명</td><td>{won(a[r - 1]) if w[r - 1] else '-'}</td></tr>"
+            rows = "".join(f"<tr><td>{r}등</td><td>{cond}</td><td>{w[r - 1]:,}명</td><td>{won(a[r - 1]) if w[r - 1] else '-'}</td><td>{won(net(a[r - 1])) if w[r - 1] else '-'}</td></tr>"
                            for r, cond in [(1, "6개 일치"), (2, "5개 + 보너스"), (3, "5개 일치"), (4, "4개 일치"), (5, "3개 일치")])
-            prize = f'<h3>등수별 당첨 결과</h3><table class="rep"><tr><th>등수</th><th>조건</th><th>당첨자</th><th>1인당 당첨금</th></tr>{rows}</table>'
+            prize = f'<h3>등수별 당첨 결과</h3><div class="tblwrap"><table class="rep"><tr><th>등수</th><th>조건</th><th>당첨자</th><th>1인당 당첨금</th><th>세후(지금 세율)</th></tr>{rows}</table></div>'
 
         # 2) 번호 특성
         trait = f"""<table class="rep">
@@ -374,6 +384,25 @@ def stats():
     pairs = Counter((a, b) for d in D for i, a in enumerate(d["n"]) for b in d["n"][i + 1:])
     pexp = N * 30 / 1980
     prow = "".join(f"<tr><td>{ball(a)} {ball(b)}</td><td>{c}회</td></tr>" for (a, b), c in pairs.most_common(10))
+    # 세 번호, 이월수, AC값·끝수합 (이론값은 814만 조합을 모두 세어 둔 것)
+    trip = Counter(t for d in D for t in combinations(d["n"], 3))
+    trow = "".join(f"<tr><td>{' '.join(map(ball, t))}</td><td>{c}회</td></tr>" for t, c in sorted(trip.items(), key=lambda x: (-x[1], x[0]))[:5])
+    car = Counter(len(set(a["n"]) & set(b["n"])) for a, b in zip(D, D[1:]))
+    crows = "".join(f"<tr><td>{k}개</td><td>{car[k]}회</td><td>{car[k] / (N - 1) * 100:.1f}%</td><td>{comb(6, k) * comb(39, 6 - k) / tot * 100:.1f}%</td></tr>" for k in range(5))
+    AC_T = [180, 858, 7873, 26292, 103461, 239998, 823318, 1148170, 2675680, 1609174, 1510056]
+    acs = Counter(len({b - a for a, b in combinations(d["n"], 2)}) - 5 for d in D)
+    arows = "".join(f"<tr><td>{t}</td><td>{sum(acs[k] for k in ks)}회</td><td>{sum(acs[k] for k in ks) / N * 100:.1f}%</td><td>{sum(AC_T[k] for k in ks) / tot * 100:.1f}%</td></tr>"
+                    for t, ks in [("0~5", range(6)), ("6", [6]), ("7", [7]), ("8", [8]), ("9", [9]), ("10", [10])])
+    # 1등을 몇 명이 나눠 가졌나: 자동·수동이 발표된 262회부터. 기대 1등 수 = 판매 게임 수 / 814만
+    S = [d for d in D if sum(d["way"]) and d["sales"]] + [d for d in D if d["no"] >= 262 and d["sales"] and not d["w"][0]]
+    way = [sum(d["way"][j] for d in S) for j in range(3)]
+    def crowd(ds):
+        e = sum(d["sales"] for d in ds) / 1000 / tot
+        return f"<td>{len(ds)}회</td><td>{sum(d['w'][0] for d in ds) / e:.2f}배</td><td>{sum(d['way'][1] for d in ds) / e:.2f}배</td>"
+    hi = lambda d: sum(k >= 32 for k in d["n"])
+    grows = "".join(f"<tr><td>{t}</td>{crowd([d for d in S if f(d)])}</tr>" for t, f in
+                    [("32 이상 0개 (생일 숫자만)", lambda d: hi(d) == 0), ("32 이상 1개", lambda d: hi(d) == 1), ("32 이상 2개", lambda d: hi(d) == 2),
+                     ("32 이상 3개", lambda d: hi(d) == 3), ("32 이상 4개 이상", lambda d: hi(d) >= 4), ("전체", lambda d: True)])
     btop = "".join(f'<div class="mini">{ball(k)}<span>{c}회</span></div>' for k, c in sorted(bfreq.items(), key=lambda x: (-x[1], x[0]))[:5])
     body = f"""<p class="crumbs"><a href="./">처음</a> › 통계 대시보드</p>
 <section class="card">
@@ -415,7 +444,19 @@ def stats():
   <div><h2>홀짝 비율</h2><table class="rep"><tr><th>조합</th><th>회차</th><th>실제</th><th>이론</th></tr>{orows}</table>
   <p class="note">연속 번호가 1쌍 이상 나온 회차: 실제 {cons / N * 100:.1f}% · 이론 {cons_th:.1f}%</p></div>
   <div><h2>함께 가장 많이 나온 번호 쌍</h2><p class="note">무작위 기대값 {pexp:.1f}회</p><table class="rep">{prow}</table>
+  <h2 style="margin-top:16px">함께 많이 나온 세 번호</h2><p class="note">무작위 기대값 {N * 20 / 14190:.1f}회 · 원하는 번호는 <a href="tools.html#pairs">분석 도구</a>에서 조회</p><table class="rep">{trow}</table>
   <h2 style="margin-top:16px">보너스 번호 최다</h2>{btop}</div>
+</section>
+<section class="card grid2">
+  <div><h2>직전 회차와 겹친 개수(이월수)</h2><table class="rep"><tr><th>겹침</th><th>회차</th><th>실제</th><th>이론</th></tr>{crows}</table></div>
+  <div><h2>AC값(번호 간격의 다양함)</h2><table class="rep"><tr><th>AC값</th><th>회차</th><th>실제</th><th>이론</th></tr>{arows}</table>
+  <p class="note">국내 분석 사이트들이 자주 쓰는 지표입니다. 번호끼리의 차이가 다양할수록 크며 0~10입니다. 'AC 7 이상이 잘 나온다'는 말은 그런 조합이 원래 많기 때문입니다.</p></div>
+</section>
+<section class="card" id="crowd">
+  <h2>당첨금을 덜 나누는 조합은 있나</h2>
+  <p class="note">제262회부터 {len(S):,}회 기록입니다. 1배 = 그 회차 판매량에서 기대되는 1등 수. 수동 칸은 <b>사람이 직접 고른</b> 1등만 센 값이라 사람들의 취향이 드러납니다. 지금까지 1등은 자동 {way[0]:,} · 수동 {way[1]:,} · 반자동 {way[2]:,}게임입니다.</p>
+  <table class="rep"><tr><th>당첨번호 모양</th><th>회차</th><th>1등 전체</th><th>수동 1등</th></tr>{grows}</table>
+  <p class="note" style="color:var(--ink2)">큰 번호(32 이상)가 많이 섞일수록 수동 1등이 적은 경향이 있습니다. 생일처럼 작은 숫자를 고르는 사람이 많기 때문으로 보입니다. 당첨 <b>확률</b>은 똑같고, 당첨됐을 때 <b>나눠 가질 사람</b>만 달라집니다. 회차마다 편차가 커서 약한 경향으로만 보세요.</p>
 </section>
 <section class="card">
   <h2>이 통계를 읽는 법</h2>
@@ -434,6 +475,73 @@ document.querySelectorAll("table.sortable th button").forEach((b, i) => b.onclic
 }});
 </script>"""
     page("stats.html", "로또 6/45 통계 대시보드", f"로또 6/45 제1회~제{N}회 번호별 출현 횟수, 연도별 판매액·1등 당첨금, 홀짝·합계 분포, 함께 나온 번호 쌍 통계.", body)
+
+
+# ---------- 분석 도구 ----------
+def tools():
+    rec = [d for d in D[-52:] if d["w"][0] and d["sales"]]
+    # 최근 1년 등수별 1인당 평균 (받은 사람 수로 가중)
+    avg = [sum(d["w"][r] * d["a"][r] for d in rec) // sum(d["w"][r] for d in rec) for r in range(5)]
+    nets = [net(a) for a in avg]
+    ways, tot = [1, 6, 228, 11115, 182780], comb(45, 6)
+    rows = "".join(f"<tr><td>{r + 1}등</td><td>{c}</td><td>{tot / ways[r]:,.0f}분의 1</td><td>{won(avg[r] // 10**4 * 10**4 or avg[r])}</td><td>{won(nets[r] // 10**4 * 10**4 or nets[r])}</td><td>{ways[r] / tot * nets[r]:.0f}원</td></tr>"
+                   for r, c in enumerate(["6개", "5개 + 보너스", "5개", "4개", "3개"]))
+    ev, evn = (sum(w * a for w, a in zip(ways, x)) / tot for x in (avg, nets))
+    a45 = [[d["no"], d["a"][3], d["a"][4]] for d in D if (d["a"][3], d["a"][4]) != (50000, 5000) and d["sales"]]
+    v = f"?v={VER}" if VER else ""
+    page("tools.html", "로또 분석 도구", "내 번호의 역대 당첨 기록 조회, 함께 나온 번호, 보장 조합기, 세금 뺀 실수령액, 확률과 기대값, 구매 시뮬레이터.", f"""<p class="crumbs"><a href="./">처음</a> › 분석 도구</p>
+<section class="card">
+  <h1>분석 도구</h1>
+  <p class="note">제1회~제{N}회 실제 기록으로 직접 계산해 보는 도구입니다. 입력한 번호는 어디로도 전송되지 않습니다.</p>
+  <p class="yrlinks"><a href="#past">역대 성적</a><a href="#pairs">함께 나온 번호</a><a href="#wheel">보장 조합기</a><a href="#tax">실수령액</a><a href="#odds">확률·기대값</a><a href="#sim">구매 시뮬레이터</a></p>
+</section>
+<section class="card" id="past">
+  <h2>내 번호를 매주 샀다면</h2>
+  <p class="note">번호를 넣으면 역대 모든 회차와 맞춰 몇 등이 몇 번 됐는지 보여 줍니다. 한 줄에 6개씩, 10게임까지.</p>
+  <textarea class="toolIn" id="pastIn" rows="4" aria-label="조회할 번호" placeholder="3 11 19 27 35 42"></textarea>
+  <p class="row"><button class="primary" id="pastGo" type="button">조회하기</button><button id="pastMine" type="button">최근 뽑은 번호 불러오기</button></p>
+  <p class="warn" id="pastErr" role="alert" hidden></p>
+  <div id="pastOut" aria-live="polite"></div>
+  <p class="note">과거에 많이 맞은 번호라고 다음에 더 잘 맞지는 않습니다.</p>
+</section>
+<section class="card" id="pairs">
+  <h2>함께 나온 번호 찾기</h2>
+  <p class="note">번호를 1~4개 누르면 함께 나온 회차와 같이 많이 나온 번호를 보여 줍니다.</p>
+  <div class="ngrid" id="pairGrid" role="group" aria-label="번호 고르기"></div>
+  <div id="pairOut" aria-live="polite"></div>
+</section>
+<section class="card" id="wheel">
+  <h2>보장 조합기</h2>
+  <p class="note">좋아하는 번호 7~12개를 고르면, 그중 일부가 당첨번호일 때 <b>어느 한 줄에는 정해진 개수 이상이 꼭 맞도록</b> 게임을 짭니다. 미국 사이트들이 '휠링'이라고 부르는 방식입니다.</p>
+  <div class="ngrid" id="wheelGrid" role="group" aria-label="묶음 번호 고르기"></div>
+  <p class="row"><span class="note" id="wheelN"></span><button id="wheelRnd" type="button">아무거나 10개</button></p>
+  <p class="row"><label class="inl">보장 <select id="wheelT"><option value="3,4">4개가 들면 한 줄에 3개</option><option value="3,3" selected>3개가 들면 한 줄에 3개</option><option value="4,5">5개가 들면 한 줄에 4개</option><option value="4,4">4개가 들면 한 줄에 4개</option><option value="5,6">6개가 들면 한 줄에 5개</option><option value="6,6">모든 조합 (6개가 들면 1등)</option></select></label>
+  <button class="primary" id="wheelGo" type="button" disabled>조합 만들기</button></p>
+  <div id="wheelOut" aria-live="polite"></div>
+  <p class="note">보장은 <b>당첨번호가 내 묶음 안에 들었을 때만</b> 성립합니다. 같은 게임 수를 무작위로 산 것과 1등 확률·평균 수익은 같습니다. 보장을 지키기 위해 첫 화면의 번호 제외 규칙은 적용하지 않습니다.</p>
+</section>
+<section class="card" id="tax">
+  <h2>세금 빼면 얼마 받나</h2>
+  <p class="row"><label class="inl">당첨금 <input type="number" id="taxIn" min="1" inputmode="numeric" style="width:130px" value="{LAST["a"][0] // 10000 or 200000}"> 만 원</label></p>
+  <p class="row"><button type="button" data-tax="{avg[0]}">1등 평균</button><button type="button" data-tax="{avg[1]}">2등 평균</button><button type="button" data-tax="{avg[2]}">3등 평균</button></p>
+  <div id="taxOut" aria-live="polite"></div>
+  <p class="note">200만 원까지는 세금이 없습니다. 넘으면 3억 원까지 22%, 3억 원 초과분은 33%(지방소득세 포함)로 계산한 참고값이며, 실제 금액은 지급처에서 확인하세요.</p>
+</section>
+<section class="card" id="odds">
+  <h2>확률과 기대값</h2>
+  <p class="note">당첨금은 최근 1년 1인당 평균입니다. 기대값은 1,000원짜리 한 게임이 평균적으로 돌려주는 돈입니다.</p>
+  <div class="tblwrap"><table class="rep"><tr><th>등수</th><th>조건</th><th>확률</th><th>평균 당첨금</th><th>세후</th><th>기대값</th></tr>{rows}</table></div>
+  <p class="note" style="color:var(--ink2)">한 게임 1,000원의 기대값은 세금 전 <b>약 {ev:.0f}원</b>, 세금 뒤 <b>약 {evn:.0f}원</b>입니다. 어떤 번호를 골라도 당첨 확률은 같습니다.</p>
+</section>
+<section class="card" id="sim">
+  <h2>구매 시뮬레이터</h2>
+  <p class="note">꾸준히 샀을 때 어떤 일이 생기는지 실제 확률과 최근 1년 평균 당첨금(세후)으로 추첨해 봅니다.</p>
+  <p class="row"><label class="inl">매주 <select id="simG"><option>1</option><option selected>5</option><option>10</option></select> 게임</label><label class="inl"><select id="simY"><option>1</option><option selected>10</option><option>30</option></select> 년 동안</label><button class="primary" id="simGo" type="button">사 보기</button></p>
+  <div id="simOut" aria-live="polite"></div>
+</section>
+<script>window.TOOLS = {json.dumps({"net": nets, "a45": a45}, separators=(",", ":"))};</script>
+<script src="data.js{v}"></script>
+<script src="js/tools.js{v}"></script>""")
 
 
 # ---------- 소개·방법론·약관·개인정보 ----------
@@ -462,6 +570,7 @@ def doc_pages():
 <li><a href="./#checkCard">당첨 확인</a> — 뽑은 번호나 붙여 넣은 번호를 회차 결과와 맞춰 봅니다.</li>
 <li><a href="report/">회차 리포트</a> — 회차마다 당첨번호·당첨금·번호 특성·추첨 전 기록을 정리합니다.</li>
 <li><a href="stats.html">통계 대시보드</a> — 전 회차 통계를 한 화면에서 봅니다.</li>
+<li><a href="tools.html">분석 도구</a> — 내 번호의 역대 성적, 함께 나온 번호, 보장 조합기, 실수령액, 구매 시뮬레이터.</li>
 <li><a href="./#statsFold">검정·백테스트</a> — 추첨이 공정한지, 전략이 실제로 맞혔는지 검증합니다.</li>
 </ul>
 <h2>운영 정보</h2>
@@ -478,7 +587,7 @@ def doc_pages():
 
 <h2>1. 데이터 수집</h2>
 <ul>
-<li>출처: 동행복권 공식 발표 (당첨번호, 보너스, 등수별 당첨자 수·당첨금, 총 판매액).</li>
+<li>출처: 동행복권 공식 발표 (당첨번호, 보너스, 등수별 당첨자 수·당첨금, 총 판매액, 1등 자동·수동 게임 수).</li>
 <li>갱신: 매주 토요일 추첨 뒤 20:45~21:50 사이 10분마다 자동 확인하고, 일·월요일 오전에 다시 확인합니다. 당첨금이 발표 전이면 다음 확인 때 채웁니다.</li>
 <li>점검: 회차가 빠짐없이 이어지는지, 번호가 1~45 범위의 서로 다른 6개인지, 추첨 간격이 7일인지 자동으로 검사합니다.</li>
 </ul>
@@ -513,12 +622,20 @@ def doc_pages():
 <li>용지 가로줄 한 줄에 4개 이상 또는 6개가 모두 다른 줄, 세로줄 한 줄에 4개 이상</li>
 <li>3의 배수 5개 이상, 5의 배수 4개 이상, 직전 회차와 3개 이상 겹침</li>
 </ul>
+<p>번호 뽑기에서 고정수(꼭 넣을 번호)와 제외수(뺄 번호)를 정하면, 전략이 고른 번호 중 제외수를 빼고 고정수를 넣은 뒤 같은 규칙을 적용합니다. 1등 확률은 달라지지 않습니다.</p>
 <p>여러 게임을 뽑을 때는 기본으로 게임끼리 3개 이상 겹치지 않게 넓게 퍼뜨립니다. 게임 전략으로 '모아서 뽑기'를 고르면 다른 게임과 상관없이 무작위로 10~15개 묶음을 만들고, 모아서 뽑기를 고른 게임들을 모두 그 안에서 고릅니다(서로 4개까지 겹침). 어느 쪽이든 한 줄의 1등 확률은 같고, 맞는 모양(여러 줄에 흩어짐 ↔ 한 줄에 몰림)만 달라집니다. 첫 화면에서 두 방식을 지난 회차로 비교한 모의 실험 결과를 볼 수 있습니다.</p>
 
-<h2>6. 재미용 기능</h2>
+<h2>6. 분석 도구</h2>
+<ul>
+<li><b>보장 조합기</b>: 고른 번호 묶음에서 나올 수 있는 모든 경우를 검사해 보장이 성립하는 게임을 만듭니다. 게임 수는 적게 줄이지만 이론상 최소라고 보장하지는 않습니다.</li>
+<li><b>기대값·시뮬레이터</b>: 등수별 정확한 확률과 최근 52회 1인당 평균 당첨금을 씁니다.</li>
+<li><b>나눠 갖는 정도</b>: 회차별 판매 게임 수를 {ODDS.split("분")[0]}으로 나눈 기대 1등 수와 실제 1등 수를 비교합니다.</li>
+</ul>
+
+<h2>7. 재미용 기능</h2>
 <p>사주 오행형, 만세력형, 유명인사주형, 별자리형, 점성술형과 '이번 주 화제의 전략 TOP3'는 <b>통계적 근거가 없는 오락 기능</b>입니다. 백테스트 성적은 똑같이 공개합니다.</p>
 
-<h2>7. 한계</h2>
+<h2>8. 한계</h2>
 <p>로또는 매 회차 독립된 무작위 추첨입니다. 과거 기록은 다음 번호를 알려 주지 않습니다. 로분소가 줄 수 있는 실제 이점은 '다른 사람과 덜 겹치는 조합'뿐입니다.</p>
 <p class="note">분석 코드 전체: <a href="{REPO}" rel="noopener" target="_blank">공개 저장소</a></p>
 </article>""")
@@ -569,7 +686,7 @@ def doc_pages():
 
 
 def sitemap():
-    urls = [("", "daily", "1.0"), ("report/", "weekly", "0.8"), ("stats.html", "weekly", "0.8"), ("method.html", "monthly", "0.6"),
+    urls = [("", "daily", "1.0"), ("report/", "weekly", "0.8"), ("stats.html", "weekly", "0.8"), ("tools.html", "weekly", "0.8"), ("method.html", "monthly", "0.6"),
             ("about.html", "monthly", "0.5"), ("terms.html", "yearly", "0.2"), ("privacy.html", "yearly", "0.2")]
     urls += [(f"report/{d['no']}.html", "yearly", "0.5") for d in reversed(D)]
     body = "".join(f"<url><loc>{SITE}{u}</loc><changefreq>{c}</changefreq><priority>{p}</priority></url>\n" for u, c, p in urls)
@@ -578,7 +695,7 @@ def sitemap():
 
 
 if __name__ == "__main__":
-    reports(); report_index(); stats(); doc_pages(); sitemap()
+    reports(); report_index(); stats(); tools(); doc_pages(); sitemap()
     # 자체 점검: 최신 회차 리포트에 당첨번호가 들어갔는지
     s = open(os.path.join(OUT, f"report/{N}.html"), encoding="utf-8").read()
     assert all(f">{k}</span>" in s for k in LAST["n"]) and f"제{N}회" in s, "최신 회차 리포트 이상"

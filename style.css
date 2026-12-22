@@ -16,7 +16,8 @@
   --brand:#8fb0ff;--brand-ink:#0f1218;--accent:#e0b44c;--accent-text:#e8c25e;--accent-ink:#1a1300;
   --bar:#6f9be0;--bar2:#3b4f72;--good:#5cc28a;--warn:#f0a35a;--shadow:none;color-scheme:dark;}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+/* 그림 문자(🎲 등) 글꼴 이름을 꼭 적어 둘 것: 없으면 PC 브라우저가 글꼴을 뒤지느라 첫 화면이 2초 넘게 멈춤(2026-12-22 측정). 숫자 모양이 바뀌지 않게 맨 뒤에 */
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji";
   -webkit-font-smoothing:antialiased;letter-spacing:-.01em}
 main{max-width:760px;margin:0 auto;padding:20px 16px 32px}
 h1{font-size:26px;margin:0 0 4px}

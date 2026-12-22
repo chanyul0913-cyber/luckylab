@@ -11,10 +11,26 @@ const LUNAR = new Promise(done => { const s = $("lunarJs");
 
 // ---------- 데이터 ----------
 // 추첨 직후엔 판매액만 먼저 발표되고 당첨자 수는 0일 수 있음 → 1~3등이 모두 0이면 sales도 0으로 두어 '집계 중'으로 처리
-const D = LOTTO.map(r => ({ no: r[0], ymd: r[1], n: r.slice(2, 8), b: r[8], w1: r[9], a1: r[10], sales: r[9] || r[12] || r[14] ? r[11] : 0, a2: r[13], a3: r[15], way: r.slice(16, 19), a4: r[19] || 50000, a5: r[20] || 5000 })); // a2·a3: 2·3등 1인당 당첨금(예전 data.js엔 없음)
+const D = LOTTO.map(r => ({ no: r[0], ymd: r[1], n: r.slice(2, 8), b: r[8], w1: r[9], a1: r[10], sales: r[9] || r[12] || r[14] ? r[11] : 0, a2: r[13], a3: r[15], way: r.slice(16, 19), a4: r[19] || 50000, a5: r[20] || 5000,
+  pop: r[21] && r[11] ? r[21] / (r[11] / 1000 * 182780 / 8145060) : 0 })); // pop: 5등 수 ÷ 판매량에서 기대되는 5등 수(262회부터, 없으면 0)
+// a2·a3: 2·3등 1인당 당첨금(예전 data.js엔 없음)
 const N = D.length, LAST = D[N - 1];
 const NUMS = Array.from({ length: 45 }, (_, i) => i + 1);
 const C = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; };
+// 번호별 인기도: 많이 팔리는 번호가 나온 회차는 5등이 많다 → 회차별 pop을 당첨번호로 능형 회귀해 거꾸로 추정 (make_pages.py popularity()와 같은 계산)
+// 백테스트가 회차마다 이어서 쌓을 수 있게 합계만 들고 있다. 결과 th[번호]는 로그 인기도(평균 0), 조합의 인기 배율 = exp(6개 합)
+const popNew = () => ({ n: 0, y: 0, x: Array(46).fill(0), xy: Array(46).fill(0), xx: Array.from({ length: 46 }, () => Array(46).fill(0)) });
+function popAdd(S, d) {
+  if (!d.pop) return; S.n++; S.y += d.pop;
+  for (const a of d.n) { S.x[a]++; S.xy[a] += d.pop; for (const b of d.n) S.xx[a][b]++; }
+}
+function popFit(S) { // 100회가 쌓이기 전이면 전부 0(=고르게)
+  const th = Array(46).fill(0); if (S.n < 100) return th;
+  const c = 6 / 45, A = Array.from({ length: 46 }, (_, i) => Array.from({ length: 46 }, (_, j) => S.xx[i][j] - c * (S.x[i] + S.x[j]) + S.n * c * c + (i === j ? 1 : 0))), B = S.xy.map((v, i) => v - S.y / S.n * S.x[i]);
+  for (let i = 1; i < 46; i++) for (let r = i + 1; r < 46; r++) { const f = A[r][i] / A[i][i]; B[r] -= f * B[i]; for (let k = i; k < 46; k++) A[r][k] -= f * A[i][k]; }
+  for (let i = 45; i; i--) { let v = B[i]; for (let k = i + 1; k < 46; k++) v -= A[i][k] * th[k]; th[i] = v / A[i][i]; }
+  return th.map(v => v / (3 / 6 - 3 / 39));
+}
 const fmtDate = s => `${s.slice(0, 4)}.${s.slice(4, 6)}.${s.slice(6)}`;
 const ballCls = x => "b" + (x <= 10 ? 1 : x <= 20 ? 2 : x <= 30 ? 3 : x <= 40 ? 4 : 5);
 const ball = x => `<span class="ball ${ballCls(x)}">${x}</span>`;

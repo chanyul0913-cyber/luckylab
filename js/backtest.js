@@ -4,7 +4,7 @@
 // ---------- 백테스트 (각 회차는 직전 회차까지만 사용) ----------
 // 실제 추천과 같은 전략 함수·같은 형태 필터를, 회차마다 그 이전 데이터로 만든 기준값으로 돌림 (미래 데이터 차단)
 const BT_START = 101, BT = {};
-const BT_CACHE_VER = 5;   // 전략·제외 규칙·점수 계산을 바꿀 때 1씩 올린다 (지난 백테스트 캐시 무효화)
+const BT_CACHE_VER = 6;   // 전략·제외 규칙·점수 계산을 바꿀 때 1씩 올린다 (지난 백테스트 캐시 무효화)
 let btFromCache = false;
 function loadBTCache() { // 새 회차·같은 코드면 지난 백테스트 결과를 그대로 씀 (재방문 시 수십 초 절약)
   try {
@@ -43,7 +43,7 @@ const drawDay = d => new Date(+d.ymd.slice(0, 4), +d.ymd.slice(4, 6) - 1, +d.ymd
 function runBacktest(keys, done) {
   const res = Object.fromEntries(keys.map(k => [k, { hit: 0, h3: 0, h4: 0, n: 0, g: new Int8Array(N * 5).fill(-1) }]));
   const fr = Array(46).fill(0), ls = Array(46).fill(0), tr = Array.from({ length: 46 }, () => Array(46).fill(0)), oc = Array(46).fill(0);
-  const sumsH = [], past = new Set();
+  const sumsH = [], past = new Set(), pops = popNew();
   let i = 0;
   function step() {
     // 다른 앱을 보고 있으면(화면 숨김) 브라우저가 타이머를 1초에 1번으로 늦춘다 → 그때는 덩어리를 크게 해 몇 배 빨리 끝내고, 보고 있을 때는 잘게 나눠 화면이 멈추지 않게 한다
@@ -60,10 +60,10 @@ function runBacktest(keys, done) {
           get sajuW() { return sajuWeightsAt(saju.cnt, drawDay(d)).w; },
           get zw() { return westWeightsAt(saju.west.sign, saju.west.life, saju.west.wday, drawDay(d)).zw; },
           get aw() { return westWeightsAt(saju.west.sign, saju.west.life, saju.west.wday, drawDay(d)).aw; },
-          get celebPlan() { return celebBlendAt(drawDay(d)); }, get dlP() { return DLH.p[i - (DLH.from - 1)].map(v => v / 1000); } };
+          get celebPlan() { return celebBlendAt(drawDay(d)); }, get dlP() { return DLH.p[i - (DLH.from - 1)].map(v => v / 1000); }, get popW() { return popWeights(pops); } };
         const win = new Set(d.n);
         // 비싼 가중치(markovW·qW·manseW·sajuW·zw·aw)는 회차당 한 번만 계산해 모든 전략이 공유
-        for (const key of ["markovW", "qW", "manseW", "sajuW", "zw", "aw", "celebPlan"]) {
+        for (const key of ["markovW", "qW", "manseW", "sajuW", "zw", "aw", "celebPlan", "popW"]) {
           const raw = Object.getOwnPropertyDescriptor(ctx, key).get; let v;
           Object.defineProperty(ctx, key, { get: () => v === undefined ? v = raw.call(ctx) : v });
         }
@@ -77,7 +77,7 @@ function runBacktest(keys, done) {
         }
       }
       // 예측이 끝난 뒤에야 이 회차를 학습 데이터에 넣음
-      d.n.forEach(x => { fr[x]++; ls[x] = d.no; });
+      d.n.forEach(x => { fr[x]++; ls[x] = d.no; }); popAdd(pops, d);
       if (i) for (const a of D[i - 1].n) { oc[a]++; for (const b of d.n) tr[a][b]++; }
       const sm = d.n.reduce((a, b) => a + b, 0); sumsH.splice(sumsH.findIndex(v => v > sm) >>> 0, 0, sm); past.add(d.n.join(","));
       if (performance.now() - t0 > (hidden ? 250 : 40)) { i++; break; } // 화면이 멈추지 않게 나눠서 계산
@@ -93,7 +93,7 @@ let btW = []; // 백테스트 워커들(다시 계산할 때 재사용)
 function buildWorkerSource() {
   const consts = { NUMS, GAN, JI, JI_K, GAN_OH, JI_OH, OHS, DIGIT_OH, TEN_SCORE, REL_SCORE, REL_TABLE, OH_GEN, OH_KEUK, CELEB_HAP, SIGNS, DAY_PLANET, BT_START };
   const fns = [finishBT, rng, hashStr, pick6, shuffle, okShape, overdueOf, markovWeights, quantumWeights, numOh, dayGZ, drawDay, ohWeights,
-    sajuWeightsAt, manseAt, signOf, dr, westWeightsAt, shiShen, zaRel, celebScore, celebBlendAt];
+    sajuWeightsAt, manseAt, signOf, dr, westWeightsAt, shiShen, zaRel, celebScore, celebBlendAt, popNew, popAdd, popFit, popWeights];
   return `
 try { importScripts("https://cdn.jsdelivr.net/npm/lunar-javascript@1.7.7/lunar.js"); } catch (e) {}
 const ${Object.entries(consts).map(([k, v]) => `${k} = ${JSON.stringify(v)}`).join(", ")};
@@ -101,12 +101,12 @@ const PRIMES = new Set(${JSON.stringify([...PRIMES])});
 ${fns.map(f => `const ${f.name} = ${f};`).join("\n")}
 let N = 0, saju = null, DLH = null, celebData = [], KEYS = [], STRATS = {}, res = null, DONE = null;
 function celebList() { return celebData; }
-let fr, ls, tr, oc, sumsH, past, i;
+let fr, ls, tr, oc, sumsH, past, pops, i;
 function run(keys, done) {
   KEYS = keys; DONE = done;
   res = Object.fromEntries(keys.map(k => [k, { hit: 0, h3: 0, h4: 0, n: 0, g: new Int8Array(N * 5).fill(-1) }]));
   fr = Array(46).fill(0); ls = Array(46).fill(0); tr = Array.from({ length: 46 }, () => Array(46).fill(0)); oc = Array(46).fill(0);
-  sumsH = []; past = new Set(); i = 0;
+  sumsH = []; past = new Set(); pops = popNew(); i = 0;
   step();
 }
 function step() {
@@ -123,9 +123,9 @@ function step() {
         get sajuW() { return sajuWeightsAt(saju.cnt, drawDay(d)).w; },
         get zw() { return westWeightsAt(saju.west.sign, saju.west.life, saju.west.wday, drawDay(d)).zw; },
         get aw() { return westWeightsAt(saju.west.sign, saju.west.life, saju.west.wday, drawDay(d)).aw; },
-        get celebPlan() { return celebBlendAt(drawDay(d)); }, get dlP() { return DLH.p[i - (DLH.from - 1)].map(v => v / 1000); } };
+        get celebPlan() { return celebBlendAt(drawDay(d)); }, get dlP() { return DLH.p[i - (DLH.from - 1)].map(v => v / 1000); }, get popW() { return popWeights(pops); } };
       const win = new Set(d.n);
-      for (const key of ["markovW", "qW", "manseW", "sajuW", "zw", "aw", "celebPlan"]) {
+      for (const key of ["markovW", "qW", "manseW", "sajuW", "zw", "aw", "celebPlan", "popW"]) {
         const raw = Object.getOwnPropertyDescriptor(ctx, key).get; let v;
         Object.defineProperty(ctx, key, { get: () => v === undefined ? v = raw.call(ctx) : v });
       }
@@ -138,7 +138,7 @@ function step() {
         }
       }
     }
-    d.n.forEach(x => { fr[x]++; ls[x] = d.no; });
+    d.n.forEach(x => { fr[x]++; ls[x] = d.no; }); popAdd(pops, d);
     if (i) for (const a of DATA[i - 1].n) { oc[a]++; for (const b of d.n) tr[a][b]++; }
     const sm = d.n.reduce((a, b) => a + b, 0); sumsH.splice(sumsH.findIndex(v => v > sm) >>> 0, 0, sm); past.add(d.n.join(","));
   }
@@ -167,7 +167,7 @@ function startBT(keys, done) { // 워커로 백테스트(별도 스레드, 화�
   };
   try {
     if (btW.length < n) { const src = URL.createObjectURL(new Blob([buildWorkerSource()], { type: "text/javascript" })); while (btW.length < n) btW.push(new Worker(src)); }
-    const D2 = D.map(d => ({ no: d.no, ymd: d.ymd, n: d.n })), sj = saju ? { cnt: saju.cnt, west: { sign: saju.west.sign, life: saju.west.life, wday: saju.west.wday } } : null;
+    const D2 = D.map(d => ({ no: d.no, ymd: d.ymd, n: d.n, pop: d.pop })), sj = saju ? { cnt: saju.cnt, west: { sign: saju.west.sign, life: saju.west.life, wday: saju.west.wday } } : null;
     parts.forEach((p, j) => {
       const w = btW[j];
       w.onmessage = e => {

@@ -51,6 +51,7 @@ const STRATS = {
     const pool = zones.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)).filter(x => !s.includes(x));
     while (s.length < 6) s.push(pool.splice(Math.floor(R() * pool.length), 1)[0]);
     return s.sort((a, b) => a - b); }],
+  quiet: ["덜 나누기형", "사람들이 적게 사는 번호에 가중치 — 회차별 판매량과 5등 당첨자 수로 추정한 번호별 인기도를 씁니다. 맞힐 확률을 높이는 전략이 아니라, 1등이 됐을 때 나눌 사람을 줄여(추정 평균 약 10%) 받는 돈을 늘리려는 전략입니다", (R, c = LIVE) => pick6(R, c.popW)],
   random: ["무작위 혼합형", "완전 무작위 (형태 필터만 적용)", R => pick6(R)],
   markov: ["마르코프 전이형", `직전 회차(${LAST.n.join(", ")}) 번호 다음 회차에 자주 나온 번호에 가중치 (GitHub 예측 프로젝트들의 '이전 회차 → 다음 회차' 방식)`, (R, c = LIVE) => pick6(R, c.markovW)],
   quantum: ["양자 확률진폭형", "양자역학을 빗댄 모델: 역대 빈도와 최근 빈도를 두 경로의 진폭으로 보고, 미출현 기간을 위상차로 간섭시켜 |ψ|²에 비례해 '측정'. 측정은 운영체제 하드웨어 난수 사용 (실제 양자 난수 아님)", (R, c = LIVE) => pick6(R, c.qW)],
@@ -90,11 +91,13 @@ STRATS.celeb = ["유명인사주형", "아래 유명인·세계 부자 TOP10 사
 // 실시간 추천에 쓰는 기준값 (백테스트는 회차마다 그 시점까지의 값으로 같은 함수를 부름)
 const LIVE = { qlo: q(0.1), qhi: q(0.9), prev: LAST.n, pastSet, freq, c50, overdue, markovW, qW,
   get sajuW() { return saju.w; }, get zw() { return saju.west.zw; }, get aw() { return saju.west.aw; }, get manseW() { return manse().w; },
-  get celebPlan() { return celebPlan(); }, get dlP() { return dl.p; } };
+  get celebPlan() { return celebPlan(); }, get dlP() { return dl.p; },
+  get popW() { return this.pw || (this.pw = popWeights(D.reduce((S, d) => (popAdd(S, d), S), popNew()))); } };
 STRATS.btop = ["백테스트형", "아래 백테스트 표에서 3개 이상 맞힌 비율(3+)이 높은 전략을 순위대로 게임에 배정: 1게임=1위, 2게임=2위 … 10게임=10위 (반복 없음, 동률이면 평균 일치가 높은 쪽). 후보 전략 수보다 게임이 많으면 남는 게임은 비워 둠. 딥러닝도 50회마다 다시 학습한 회차별 기록으로 다른 전략과 똑같이 비교. 순위 차이는 우연 범위이며, 이 방식 자체의 성적도 백테스트 표에 나옵니다", null];
+const popWeights = S => popFit(S).map(t => Math.exp(-20 * t)); // 20: 평균 인기도 약 0.90배. 더 키우면 29번이 게임 절반 넘게 나와 번호가 다 비슷해짐
 const PROFILE = ["saju", "zodiac", "astro"]; // 내 정보가 필요한 전략
 const SKEYS = Object.keys(STRATS);
-const GROUPS = [["통계형", ["balance", "recent", "overdue", "spread"]], ["AI·모델형", ["deep", "markov", "quantum"]], ["백테스트형", ["btop"]],
+const GROUPS = [["통계형", ["balance", "recent", "overdue", "spread"]], ["AI·모델형", ["deep", "markov", "quantum"]], ["당첨금형", ["quiet"]], ["백테스트형", ["btop"]],
   ["동양 역학형", ["manse", "saju", "celeb"]], ["서양 점성형", ["zodiac", "astro"]], ["무작위", ["random"]]];
 const optLabel = k => STRATS[k][0] + (PROFILE.includes(k) ? " (내 정보 필요)" : "");
 console.assert(GROUPS.flatMap(g => g[1]).sort().join() === SKEYS.slice().sort().join(), "전략 묶음 누락");

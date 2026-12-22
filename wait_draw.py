@@ -18,7 +18,7 @@ def state(no):
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             for d in json.load(r)["data"]["list"] or []:
-                if int(d["ltEpsd"]) == no:
+                if int(d["ltEpsd"]) == no and int(d["tm1WnNo"] or 0) > 0:   # 번호가 빈칸이면 아직 발표 전
                     return 2 if int(d["sumWnNope"] or 0) > 0 else 1
     except (OSError, ValueError, KeyError, TypeError) as e:
         print(f"확인 실패({e}) — 잠시 뒤 다시", flush=True)

@@ -31,6 +31,11 @@ def fetch(epsd):
             time.sleep(5 * (attempt + 1))
 
 
+def ready(d):  # 추첨 직후 번호가 빈칸인 회차가 먼저 올라오면 아직 없는 것으로 봄 (저장하면 아래 검증에서 멈춰 배포까지 막힘)
+    n = [int(d[c] or 0) for c in COLS[2:9]]
+    return min(n) >= 1 and len(set(n)) == 7
+
+
 rows = {}
 if os.path.exists(OUT):
     with open(OUT, encoding="utf-8-sig") as f:
@@ -41,7 +46,7 @@ if os.path.exists(OUT):
 epsd = max(rows, default=0) + 1
 while True:
     try:
-        got = [d for d in fetch(epsd) if int(d["ltEpsd"]) not in rows]
+        got = [d for d in fetch(epsd) if int(d["ltEpsd"]) not in rows and ready(d)]
     except (OSError, ValueError) as e:
         # 동행복권 서버가 응답하지 않아도 배포(화면 수정 반영)는 계속되게, 있는 데이터로 마무리.
         # 오래 이어지면 화면의 '반영이 늦어지고 있어요' 안내(DATA_STALE)가 알려 줌
@@ -52,7 +57,7 @@ while True:
     if not got:
         break  # 서버가 더 이상 새 회차를 주지 않음 = 최신 회차까지 수집 완료
     for d in got:
-        rows[int(d["ltEpsd"])] = [d[c] for c in COLS]
+        rows[int(d["ltEpsd"])] = [d[c] or 0 for c in COLS]
     print(f"{min(rows)}~{max(rows)}회 ({len(rows)}건)")
     epsd = max(rows) + 1
     time.sleep(0.5)  # 서버 부담 줄이기
@@ -70,8 +75,8 @@ for k in [k for k in sorted(rows) if pending(rows[k])]:
     except (OSError, ValueError) as e:
         print(f"::warning::{k}회 당첨금 정보를 못 받음({e}) — 다음 실행 때 다시 시도"); continue
     for d in ds:
-        if int(d["ltEpsd"]) == k and int(d["sumWnNope"]) > 0:
-            rows[k] = [d[c] for c in COLS]
+        if int(d["ltEpsd"]) == k and int(d["sumWnNope"] or 0) > 0:
+            rows[k] = [d[c] or 0 for c in COLS]
             print(f"{k}회 당첨금 정보 채움")
     time.sleep(0.5)
 

@@ -47,7 +47,7 @@
 
 ## 자동 갱신·배포 (GitHub Actions `update.yml`)
 - 실행: push할 때, 토 20:45~21:50 10분마다(2026-11-28 사용자 요청: 발표되면 바로 반영), 토 23:30, 일·월 10:00, 매일 09:00(KST), 수동 실행(`force_dl` 체크 시 딥러닝 강제 재학습). 토요일 10분 간격 실행(`FAST`)은 `data.js`가 안 바뀌고 공개된 것과도 같으면 `chk` 단계에서 멈추고 배포하지 않는다(빈 배포·커밋 방지). GitHub 예약 실행은 몇 시간씩 밀리기도 해서(2026-12-19: 4시간 18분) 토요일 밤은 **`watch.yml` 지킴이**가 먼저 맡고 이 예약들은 보조. 그래도 늦으면 수동 실행.
-- 순서: `fetch_lotto.py` → `fetch_rich.py` → `dl_train.py --check`(PyTorch 없이 학습 필요 여부 판단: 새 회차·기록 부족·`HVER` 변경·dl.js에 `cal` 없음) → 필요하면 PyTorch 설치 후 `dl_train.py` → 데이터 바뀌면 봇이 커밋·push → `_site/` 만들기 → `check_site.mjs` 점검 → Pages 배포.
+- 순서: `fetch_lotto.py` → `fetch_rich.py` → `dl_train.py --check`(PyTorch 없이 학습 필요 여부 판단: 새 회차·기록 부족·`HVER` 변경·dl.js에 `cal` 없음) → 필요하면 PyTorch 설치 후 `dl_train.py`(실패해도 경고만 남기고 예전 예측으로 공개, 다음 실행 때 다시 학습) → 데이터 바뀌면 봇이 커밋·push → `_site/` 만들기 → `check_site.mjs` 점검 → Pages 배포.
 - 배포 때 `index.html`을 자동 치환한다. **이 두 표식을 지우거나 이름을 바꾸면 안 됨**:
   - 내 사이트 파일을 부르는 `src="….js"`, `href="….css"`(data·dl·rich·js/*·style.css) → `?v=실행번호`가 붙음 (브라우저 캐시로 옛 파일이 섞이는 것 방지). 새 js·css 파일을 만들면 `update.yml`의 `cp`와 `sw.js`의 `CORE`에도 넣는다
   - `const APP_VER = "__APP_VER__";` → index.html·style.css·js/·data.js·dl.js 내용의 해시로 바뀌고 `version.json`도 생성(포브스 순위만 바뀐 날은 띠 안 뜸) → 열어 둔 화면에 "🔄 새 버전이 나왔어요" 띠 표시

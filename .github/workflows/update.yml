@@ -59,8 +59,10 @@ jobs:
           if [ "${{ inputs.force_dl }}" != "true" ] && python dl_train.py --check; then
             echo "dl.js·dlhist.json이 이미 최신 회차라 학습 생략"
           else
-            pip install --quiet numpy torch --index-url https://download.pytorch.org/whl/cpu
-            python dl_train.py ${{ inputs.force_dl == true && '--force' || '' }}
+            # 학습이 실패하거나 20분 넘게 걸려도 당첨번호 공개는 막지 않음 (예전 예측을 그대로 두고 다음 실행 때 다시 학습)
+            { pip install --quiet numpy torch --index-url https://download.pytorch.org/whl/cpu &&
+              timeout 1200 python dl_train.py ${{ inputs.force_dl == true && '--force' || '' }}; } ||
+              { echo "::warning::딥러닝 학습 실패 — 예전 예측으로 공개하고 다음 실행 때 다시 학습"; git checkout -- dl.js dlhist.json; }
           fi
       - name: 새 회차가 있으면 저장소에 커밋
         if: steps.chk.outputs.go == 'true'

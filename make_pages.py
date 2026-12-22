@@ -213,10 +213,10 @@ def reports():
             st_rows = []
             for k in n:
                 g = f"{no - lastseen[k]}회 만" if lastseen[k] else "처음 출현"
-                st_rows.append(f"<tr><td>{ball(k)}</td><td>{freq[k]}회</td><td>{recent[k]}회</td><td>{g}</td></tr>")
+                st_rows.append(f'<tr><td><a class="nlink" href="../stats.html#n{k}" aria-label="{k}번 전체 기록 보기">{ball(k)}</a></td><td>{freq[k]}회</td><td>{recent[k]}회</td><td>{g}</td></tr>')
             exp = min(i, 50) * 6 / 45
             state = (f'<h2 class="sm">당첨번호는 추첨 전에 어떤 상태였나</h2><p class="note">제{no}회 추첨 <b>이전</b> 기록만으로 본 상태입니다. '
-                     f'최근 {min(i, 50)}회 기대 출현 수는 {exp:.1f}회입니다.</p>'
+                     f'최근 {min(i, 50)}회 기대 출현 수는 {exp:.1f}회입니다. 번호를 누르면 그 번호의 전체 기록이 열립니다.</p>'
                      f'<table class="rep"><tr><th>번호</th><th>역대 출현</th><th>최근 {min(i, 50)}회</th><th>직전 출현 후</th></tr>{"".join(st_rows)}</table>')
         else:
             state = ""

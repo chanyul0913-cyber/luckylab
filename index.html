@@ -103,6 +103,7 @@ document.addEventListener("DOMContentLoaded",function(){sync();document.querySel
       <li><b>QR이 안 읽히면:</b> 초점이 맞은 또렷한 사진이 가장 중요합니다. 용지를 평평하게 놓고 흔들리지 않게 가까이서 다시 찍거나, <b>'내 구매 기록'</b>의 <b>'용지 번호 직접 적기'</b>에 적어 주세요.</li>
       <li>추첨 결과가 반영된 뒤 사이트를 열면 맨 위 당첨번호 아래에 <b>내가 산 번호의 결과</b>가 자동으로 나옵니다.</li>
       <li>지금까지 쓴 돈과 당첨금 합계도 볼 수 있습니다(세금 전). 회차를 누르면 줄마다 맞은 번호가 펼쳐지고, <b>[이 기록 지우기]</b>로 지울 수 있습니다.</li>
+      <li><b>[📊 내 구매 성적표]</b>를 누르면 산 게임이 몇 개씩 맞았는지 이론값과 비교한 표와 <b>월별로 쓴 돈</b>이 나옵니다. 추첨이 끝난 기록이 있을 때만 보입니다.</li>
       <li>기록은 이 기기에만 있습니다. 휴대폰을 바꾸기 전에 <b>'기록 백업'</b>의 <b>[기록 내보내기]</b>로 파일을 만들고, 새 휴대폰에서 <b>[기록 불러오기]</b>로 여세요. 백업하지 않은 기록이 5건 쌓이면 목록 아래에 안내가 나옵니다.</li>
       <li>당첨금을 받으려면 <b>종이 용지가 꼭 필요</b>합니다. 기록했다고 버리지 마세요.</li>
     </ol>
@@ -181,7 +182,7 @@ document.addEventListener("DOMContentLoaded",function(){sync();document.querySel
     <ul>
       <li>등수별 당첨자 수와 당첨금, <b>세금을 뺀 금액</b>(지금 세율로 계산한 참고값)</li>
       <li>1등이 <b>자동·수동·반자동</b> 중 무엇으로 나왔는지(제262회부터)</li>
-      <li>번호 합계·홀짝 같은 특성, 당첨번호가 추첨 전에 얼마나 나왔었는지, 딥러닝 예측과 비교</li>
+      <li>번호 합계·홀짝 같은 특성, 당첨번호가 추첨 전에 얼마나 나왔었는지(이 표의 <b>번호를 누르면</b> 그 번호의 전체 기록이 열립니다), 딥러닝 예측과 비교</li>
     </ul>
     </details>
     <details class="gs"><summary>🧰 분석 도구 쓰는 법</summary>
@@ -280,6 +281,7 @@ document.addEventListener("DOMContentLoaded",function(){sync();document.querySel
     <p class="row"><button id="qrGo" type="button" class="primary">📷 용지 QR 사진으로 기록</button><input type="file" id="qrFile" accept="image/*" multiple hidden></p>
     <p class="note" id="qrMsg" role="status">용지의 QR을 찍거나 찍어 둔 사진을 고르면 회차와 번호가 자동으로 들어갑니다. 사진은 이 기기 안에서만 읽습니다.</p>
     <div id="buySum"></div>
+    <details id="buyStat" hidden><summary>📊 내 구매 성적표 (맞은 개수·월별 금액)</summary><div id="buyStatBody"></div></details>
     <div id="buyList"></div>
     <p class="note" id="buyTip" hidden></p>
     <details style="margin-top:10px"><summary>용지 번호 직접 적기</summary>

@@ -112,6 +112,9 @@ table.rep .ball{width:28px;height:28px;font-size:12px}
 #fixBox{margin:0 0 12px}
 #fixBox summary .note{margin-left:4px}
 /* 내 구매 기록 */
+a.nlink{display:inline-flex;text-decoration:none}
+#buyStat{margin:12px 0}
+#buyStat h3{font-size:15px;margin:14px 0 4px}
 #buyList{max-height:420px;overflow-y:auto}
 .buyItem{border-top:1px solid var(--line);padding:10px 0}
 .buyItem summary{color:var(--ink)}

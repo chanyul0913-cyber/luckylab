@@ -499,10 +499,32 @@ function addBuy(no, games) { // 결과 문구를 돌려줌
   if (!putBuy([{ no, at: Date.now(), g: games }, ...L])) return "저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요";
   keepBuy(); renderBuy(); return `제${no}회 ${games.length}게임을 기록했어요`;
 }
+// 추첨 끝난 기록 → 게임마다 맞은 개수(보너스 제외)와 월별(추첨일 기준) 금액
+function buyStat(done) {
+  const hit = Array(7).fill(0), mon = {};
+  done.forEach(([e, r]) => {
+    e.g.forEach(g => hit[g.filter(x => r.d.n.includes(x)).length]++);
+    const y = r.d.ymd.slice(0, 6), m = mon[y] = mon[y] || { n: 0, cost: 0, got: 0 }; m.n += e.g.length; m.cost += buyCost(e); m.got += r.sum;
+  });
+  return { hit, mon };
+}
+function renderBuyStat(done, games) {
+  $("buyStat").hidden = !games; if (!games) return;
+  const { hit, mon } = buyStat(done), p = k => C(6, k) * C(39, 6 - k) / C(45, 6), sum = (a, f) => a.reduce((s, k) => s + f(k), 0);
+  $("buyStatBody").innerHTML = `<h3>한 게임에 몇 개 맞았나</h3>
+    <table class="rep"><tr><th>맞은 개수</th><th>내 게임</th><th>실제</th><th>이론</th></tr>${[["0개", [0]], ["1개", [1]], ["2개", [2]], ["3개", [3]], ["4개 이상", [4, 5, 6]]].map(([t, ks]) =>
+      `<tr><td>${t}</td><td>${sum(ks, k => hit[k])}게임</td><td>${(sum(ks, k => hit[k]) / games * 100).toFixed(1)}%</td><td>${(sum(ks, p) * 100).toFixed(1)}%</td></tr>`).join("")}</table>
+    <p class="note">게임당 평균 <b>${(hit.reduce((s, c, k) => s + c * k, 0) / games).toFixed(2)}개</b> 맞았습니다(이론 0.80개). ${games < 100 ? "아직 게임 수가 적어 이론과 많이 달라 보일 수 있습니다. " : ""}평균보다 높거나 낮아도 다음 당첨 확률은 달라지지 않습니다.</p>
+    <h3>월별 쓴 돈</h3>
+    <table class="rep"><tr><th>추첨한 달</th><th>게임</th><th>쓴 돈</th><th>당첨금</th></tr>${Object.keys(mon).sort().reverse().slice(0, 12).map(m =>
+      `<tr><td>${m.slice(0, 4)}.${m.slice(4)}</td><td>${mon[m].n}</td><td>${wonS(mon[m].cost)}</td><td>${wonS(mon[m].got)}</td></tr>`).join("")}</table>
+    <p class="note">당첨금은 세금 전입니다.${Object.keys(mon).length > 12 ? " 산 기록이 있는 최근 12개 달만 보여 줍니다." : ""}</p>`;
+}
 function renderBuy() {
   const L = loadBuy().sort((a, b) => b.no - a.no || b.at - a.at), done = L.map(e => [e, buyResult(e)]).filter(x => x[1]);
   const cost = done.reduce((s, [e]) => s + buyCost(e), 0), got = done.reduce((s, [, r]) => s + r.sum, 0), games = done.reduce((s, [e]) => s + e.g.length, 0), wins = done.reduce((s, [, r]) => s + r.r.filter(Boolean).length, 0);
   $("buySum").innerHTML = done.length ? `<div class="ckSum"><div><small>쓴 돈 (추첨 끝난 ${games}게임)</small><b>${wonS(cost)}</b></div><div><small>당첨금 (${wins}게임 당첨)</small><b>${wonS(got)}</b></div><div><small>결과 (세금 전)</small><b>${wonS(got - cost)}</b></div></div>` : "";
+  renderBuyStat(done, games);
   $("buyList").innerHTML = L.length ? L.map(e => {
     const r = buyResult(e), win = r ? new Set(r.d.n) : null;
     return `<details class="buyItem"><summary><b>제${e.no}회</b> ${e.g.length}게임 · ${!r ? "추첨 전" : r.best ? `<b class="buyWin">${r.best}등 당첨</b> ${r.wait ? "(금액 집계 중)" : wonS(r.sum)}` : "낙첨"}</summary>

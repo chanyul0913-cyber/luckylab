@@ -68,6 +68,8 @@ window.selfTest = async function selfTest() {
     const L0 = D[N - 1], br = buyResult({ no: N, g: [L0.n, [...L0.n.slice(0, 5), L0.b], [...L0.n.slice(0, 3), ...NUMS.filter(x => !L0.n.includes(x) && x !== L0.b).slice(0, 3)]] });
     if (br.r.join() !== "1,2,5" || br.best !== 1 || br.sum !== prizeAmt(L0, 1) + prizeAmt(L0, 2) + 5000 || buyResult({ no: N + 1, g: [L0.n] }) !== null) problems.push("유닛: 구매 기록 등수 계산 이상");
     if ([1, 4, 5].map(k => prizeAmt(D[87], k)).join() !== [D[87].a1, 63321, 5000].join() || prizeAmt(D[0], 5) !== 10000 || prizeAmt(D[400], 4) !== 50000) problems.push("유닛: 초기 회차 4·5등 금액 이상");
+    const bs = buyStat([{ no: N, g: [L0.n, L0.n] }, { no: 1, g: [D[0].n] }].map(e => [e, buyResult(e)]));
+    if (bs.hit.join() !== "0,0,0,0,0,0,3" || bs.mon[D[0].ymd.slice(0, 6)].cost !== 2000 || bs.mon[L0.ymd.slice(0, 6)].cost !== 2000 || bs.mon[L0.ymd.slice(0, 6)].got !== 2 * prizeAmt(L0, 1)) problems.push("유닛: 구매 성적표 계산 이상");
     if (cleanBuy([{ no: 1, at: 1, g: [[1, 2, 3, 4, 5, 6]] }, { no: 1, at: 1, g: [[1, 2, 3, 4, 5, "<b>"]] }, { no: "1", at: 1, g: [] }, null]).length !== 1 || cleanBuy({}).length) problems.push("유닛: 구매 기록 검사(cleanBuy) 이상");
     if (payDue(D[1203]).toISOString().slice(0, 10) !== "2026-12-28" || payDue(D[1211]).toISOString().slice(0, 10) !== "2027-02-22" || payNote(L0, [0, 0]) !== "" || !payNote(L0, [0, 5]).includes("판매점") || !payNote(D[99], [1]).includes("지났")) problems.push("유닛: 당첨금 받을 기한(payDue) 이상"); // 동행복권 미지급당첨금 표의 실제 기한
     const qa = parseTicketQR("https://m.dhlottery.co.kr/qr.do?method=winQr&v=1125m152023263944m070827293643m161722303743m010821273639m2533344044450000000645"), // 실제 용지 형식(5게임 + 꼬리 숫자)

@@ -7,10 +7,13 @@ URL = "https://www.dhlottery.co.kr/lt645/selectPstLt645InfoNew.do?srchDir=center
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lotto645.csv")
 COLS = ["ltEpsd", "ltRflYmd", "tm1WnNo", "tm2WnNo", "tm3WnNo", "tm4WnNo", "tm5WnNo", "tm6WnNo", "bnsWnNo",
         "rnk1WnNope", "rnk1WnAmt", "rnk2WnNope", "rnk2WnAmt", "rnk3WnNope", "rnk3WnAmt",
-        "rnk4WnNope", "rnk4WnAmt", "rnk5WnNope", "rnk5WnAmt", "sumWnNope", "rlvtEpsdSumNtslAmt"]
+        "rnk4WnNope", "rnk4WnAmt", "rnk5WnNope", "rnk5WnAmt", "sumWnNope", "wholEpsdSumNtslAmt",
+        "winType1", "winType2", "winType3"]
+# 판매액은 wholEpsdSumNtslAmt. rlvtEpsdSumNtslAmt는 261회부터 당첨금 총액(판매액의 약 절반)이라 쓰면 안 됨 (2026-12-22 고침)
 HDR = ["회차", "추첨일", "번호1", "번호2", "번호3", "번호4", "번호5", "번호6", "보너스",
        "1등당첨자수", "1등당첨금", "2등당첨자수", "2등당첨금", "3등당첨자수", "3등당첨금",
-       "4등당첨자수", "4등당첨금", "5등당첨자수", "5등당첨금", "총당첨자수", "총판매액"]
+       "4등당첨자수", "4등당첨금", "5등당첨자수", "5등당첨금", "총당첨자수", "총판매액",
+       "1등자동", "1등수동", "1등반자동"]  # 자동·수동 구분은 262회부터만 발표(그 전은 0)
 
 
 def fetch(epsd):
@@ -55,13 +58,19 @@ while True:
     time.sleep(0.5)  # 서버 부담 줄이기
 
 # 추첨 직후에 받으면 당첨금 발표 전이라 판매액·당첨자 수가 0으로 옴 → 그런 회차는 다시 받아 채움
-for k in [k for k in sorted(rows) if int(rows[k][20]) == 0]:
+# (1등 자동·수동 게임 수가 늦게 채워지는 경우도 함께)
+def pending(r):
+    r = [int(x) for x in r]
+    return not r[19] or not r[20] or (r[0] >= 262 and r[9] and not sum(r[21:24]))
+
+
+for k in [k for k in sorted(rows) if pending(rows[k])]:
     try:
         ds = fetch(k)
     except (OSError, ValueError) as e:
         print(f"::warning::{k}회 당첨금 정보를 못 받음({e}) — 다음 실행 때 다시 시도"); continue
     for d in ds:
-        if int(d["ltEpsd"]) == k and int(d["rlvtEpsdSumNtslAmt"]) > 0:
+        if int(d["ltEpsd"]) == k and int(d["sumWnNope"]) > 0:
             rows[k] = [d[c] for c in COLS]
             print(f"{k}회 당첨금 정보 채움")
     time.sleep(0.5)
@@ -83,9 +92,9 @@ for k in ks:
 print(f"완료: 1~{ks[-1]}회, {len(ks)}건 -> {OUT}")
 
 # 웹 분석소(index.html)용: file://로 열어도 되도록 JSON이 아닌 JS로 저장
-# [회차, 추첨일, 번호1~6, 보너스, 1등 당첨자수, 1등 당첨금, 총판매액(0이면 당첨금 집계 전), 2등 당첨자수, 2등 당첨금, 3등 당첨자수, 3등 당첨금]
+# [회차, 추첨일, 번호1~6, 보너스, 1등 당첨자수, 1등 당첨금, 총판매액(0이면 당첨금 집계 전), 2등 당첨자수, 2등 당첨금, 3등 당첨자수, 3등 당첨금, 1등 자동·수동·반자동 게임 수]
 # (뒤에 붙여서 기존 칸 위치는 그대로 — 당첨 확인 기능이 2·3등 1인당 금액을 씀)
-data = [[int(rows[k][0]), str(rows[k][1])] + [int(x) for x in rows[k][2:11]] + [int(rows[k][20])] + [int(x) for x in rows[k][11:15]] for k in ks]
+data = [[int(rows[k][0]), str(rows[k][1])] + [int(x) for x in rows[k][2:11]] + [int(rows[k][20])] + [int(x) for x in rows[k][11:15] + rows[k][21:24]] for k in ks]
 with open(os.path.join(os.path.dirname(OUT), "data.js"), "w", encoding="utf-8") as f:
     f.write("window.LOTTO=" + json.dumps(data, separators=(",", ":")) + ";\n")
 print("data.js 갱신")

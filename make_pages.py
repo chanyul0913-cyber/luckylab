@@ -369,7 +369,7 @@ def stats():
         ysales.append(avg_s // 10**8)
         yrows.append(f"<tr><td>{y}</td><td>{len(ds)}</td><td>{won(avg_s) if avg_s else '-'}</td>"
                      f"<td>{sum(d['w'][0] for d in ds) / len(ds):.1f}명</td>"
-                     f"<td>{won(sum(d['a'][0] for d in w) // len(w)) if w else '-'}</td></tr>")
+                     f"<td>{won(sum(d['w'][0] * d['a'][0] for d in w) // sum(d['w'][0] for d in w)) if w else '-'}</td></tr>")
     ybar = svg_bars(ysales, [y[2:] for y in sorted(yrs)], h=160, label_every=2, unit="억 원", alt="연도별 회차당 평균 판매액 막대그래프")
     # 합계 분포
     bins = Counter(min(sum(d["n"]) // 20, 12) for d in D)
@@ -433,7 +433,7 @@ def stats():
 </section>
 <section class="card">
   <h2>연도별 추이</h2>
-  <p class="note">연도별 회차당 평균 판매액 (단위: 억 원)</p>
+  <p class="note">연도별 회차당 평균 판매액 (단위: 억 원). 표의 '1등 1인당 평균'은 그해 1등 당첨금을 모두 더해 당첨자 수로 나눈 값(세금 전)입니다.</p>
   {ybar}
   <table class="rep"><tr><th>연도</th><th>회차 수</th><th>회차당 평균 판매액</th><th>회차당 1등 당첨자</th><th>1등 1인당 평균</th></tr>{"".join(reversed(yrows))}</table>
 </section>
@@ -489,7 +489,6 @@ def tools():
     rows = "".join(f"<tr><td>{r + 1}등</td><td>{c}</td><td>{tot / ways[r]:,.0f}분의 1</td><td>{won(avg[r] // 10**4 * 10**4 or avg[r])}</td><td>{won(nets[r] // 10**4 * 10**4 or nets[r])}</td><td>{ways[r] / tot * nets[r]:.0f}원</td></tr>"
                    for r, c in enumerate(["6개", "5개 + 보너스", "5개", "4개", "3개"]))
     ev, evn = (sum(w * a for w, a in zip(ways, x)) / tot for x in (avg, nets))
-    a45 = [[d["no"], d["a"][3], d["a"][4]] for d in D if (d["a"][3], d["a"][4]) != (50000, 5000) and d["sales"]]
     v = f"?v={VER}" if VER else ""
     page("tools.html", "로또 분석 도구", "내 번호의 역대 당첨 기록 조회, 함께 나온 번호, 보장 조합기, 세금 뺀 실수령액, 확률과 기대값, 구매 시뮬레이터.", f"""<p class="crumbs"><a href="./">처음</a> › 분석 도구</p>
 <section class="card">
@@ -541,7 +540,7 @@ def tools():
   <p class="row"><label class="inl">매주 <select id="simG"><option>1</option><option selected>5</option><option>10</option></select> 게임</label><label class="inl"><select id="simY"><option>1</option><option selected>10</option><option>30</option></select> 년 동안</label><button class="primary" id="simGo" type="button">사 보기</button></p>
   <div id="simOut" aria-live="polite"></div>
 </section>
-<script>window.TOOLS = {json.dumps({"net": nets, "a45": a45}, separators=(",", ":"))};</script>
+<script>window.TOOLS = {json.dumps({"net": nets}, separators=(",", ":"))};</script>
 <script src="data.js{v}"></script>
 <script src="js/tools.js{v}"></script>""")
 

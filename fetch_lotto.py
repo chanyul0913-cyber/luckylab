@@ -97,9 +97,14 @@ for k in ks:
 print(f"완료: 1~{ks[-1]}회, {len(ks)}건 -> {OUT}")
 
 # 웹 분석소(index.html)용: file://로 열어도 되도록 JSON이 아닌 JS로 저장
-# [회차, 추첨일, 번호1~6, 보너스, 1등 당첨자수, 1등 당첨금, 총판매액(0이면 당첨금 집계 전), 2등 당첨자수, 2등 당첨금, 3등 당첨자수, 3등 당첨금, 1등 자동·수동·반자동 게임 수]
+# [회차, 추첨일, 번호1~6, 보너스, 1등 당첨자수, 1등 당첨금, 총판매액(0이면 당첨금 집계 전), 2등 당첨자수, 2등 당첨금, 3등 당첨자수, 3등 당첨금, 1등 자동·수동·반자동 게임 수, (1~400회만) 4등 금액, 5등 금액]
 # (뒤에 붙여서 기존 칸 위치는 그대로 — 당첨 확인 기능이 2·3등 1인당 금액을 씀)
-data = [[int(rows[k][0]), str(rows[k][1])] + [int(x) for x in rows[k][2:11]] + [int(rows[k][20])] + [int(x) for x in rows[k][11:15] + rows[k][21:24]] for k in ks]
+def low(r):  # 4·5등 금액: 지금과 다른 회차(1~400회)만 뒤에 붙임. 없으면 화면이 5만 원·5천 원으로 봄
+    a = [int(r[16]), int(r[18])]
+    return a if all(a) and a != [50000, 5000] else []
+
+
+data = [[int(rows[k][0]), str(rows[k][1])] + [int(x) for x in rows[k][2:11]] + [int(rows[k][20])] + [int(x) for x in rows[k][11:15] + rows[k][21:24]] + low(rows[k]) for k in ks]
 with open(os.path.join(os.path.dirname(OUT), "data.js"), "w", encoding="utf-8") as f:
     f.write("window.LOTTO=" + json.dumps(data, separators=(",", ":")) + ";\n")
 print("data.js 갱신")

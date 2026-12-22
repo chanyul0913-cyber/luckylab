@@ -415,8 +415,8 @@ function parseGames(t) {
   return { games, bad };
 }
 const prizeRank = (hit, bonus) => hit === 6 ? 1 : hit === 5 && bonus ? 2 : hit === 5 ? 3 : hit === 4 ? 4 : hit === 3 ? 5 : 0;
-// 1인당 당첨금. shortcut: 4·5등은 지금 고정 금액(5만·5천원)으로 표시 — 초기 회차(2004년 이전)는 실제와 다를 수 있음, 필요하면 data.js에 4·5등 금액도 넣기
-const prizeAmt = (d, r) => [0, d.a1, d.a2, d.a3, 50000, 5000][r] || 0;
+// 1인당 당첨금 (4·5등은 401회부터 5만·5천원 고정, 그 전은 회차마다 달랐음)
+const prizeAmt = (d, r) => [0, d.a1, d.a2, d.a3, d.a4, d.a5][r] || 0;
 // 당첨금 받을 기한·장소 (동행복권 당첨자 가이드·미지급당첨금 표, 2026-12-22 확인)
 // 기한은 지급개시일(일요일)부터 1년인데 끝나는 날이 늘 일요일이거나 월요일이라 추첨일+366일(월요일)이 된다. 그날이 공휴일이면 더 늦춰질 수 있음
 const payDue = d => new Date(Date.UTC(+d.ymd.slice(0, 4), +d.ymd.slice(4, 6) - 1, +d.ymd.slice(6) + 366));

@@ -3,8 +3,7 @@
 "use strict";
 (() => {
   const $ = id => document.getElementById(id);
-  const D = LOTTO.map(r => ({ no: r[0], ymd: r[1], n: r.slice(2, 8), b: r[8], a: [0, r[10], r[13], r[15], 50000, 5000] }));
-  TOOLS.a45.forEach(([no, a4, a5]) => { D[no - 1].a[4] = a4; D[no - 1].a[5] = a5; }); // 초기 회차는 4·5등 금액이 지금과 다름
+  const D = LOTTO.map(r => ({ no: r[0], ymd: r[1], n: r.slice(2, 8), b: r[8], a: [0, r[10], r[13], r[15], r[19] || 50000, r[20] || 5000] })); // 4·5등은 400회까지 금액이 달라 data.js에 따로 있음
   const N = D.length, TOTAL = 8145060;
   const C = (n, k) => { if (k < 0 || k > n) return 0; let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); };
   const cls = x => "b" + (x <= 10 ? 1 : x <= 20 ? 2 : x <= 30 ? 3 : x <= 40 ? 4 : 5);

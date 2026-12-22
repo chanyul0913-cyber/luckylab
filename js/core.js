@@ -11,7 +11,7 @@ const LUNAR = new Promise(done => { const s = $("lunarJs");
 
 // ---------- 데이터 ----------
 // 추첨 직후엔 판매액만 먼저 발표되고 당첨자 수는 0일 수 있음 → 1~3등이 모두 0이면 sales도 0으로 두어 '집계 중'으로 처리
-const D = LOTTO.map(r => ({ no: r[0], ymd: r[1], n: r.slice(2, 8), b: r[8], w1: r[9], a1: r[10], sales: r[9] || r[12] || r[14] ? r[11] : 0, a2: r[13], a3: r[15], way: r.slice(16, 19) })); // a2·a3: 2·3등 1인당 당첨금(예전 data.js엔 없음)
+const D = LOTTO.map(r => ({ no: r[0], ymd: r[1], n: r.slice(2, 8), b: r[8], w1: r[9], a1: r[10], sales: r[9] || r[12] || r[14] ? r[11] : 0, a2: r[13], a3: r[15], way: r.slice(16, 19), a4: r[19] || 50000, a5: r[20] || 5000 })); // a2·a3: 2·3등 1인당 당첨금(예전 data.js엔 없음)
 const N = D.length, LAST = D[N - 1];
 const NUMS = Array.from({ length: 45 }, (_, i) => i + 1);
 const C = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; };

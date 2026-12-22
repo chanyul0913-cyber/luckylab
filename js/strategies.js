@@ -561,9 +561,13 @@ const loadJsQR = () => window.jsQR ? Promise.resolve() : jsqrP || (jsqrP = new P
 async function readQR(file) { // 사진 → QR 글자(못 읽으면 null). 크기를 바꿔 가며, 그래도 안 되면 조각으로 나눠 다시 찾음
   const img = await createImageBitmap(file), W = img.width, H = img.height, cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
   const scan = (x, y, w, h, max) => { const k = Math.min(1, max / Math.max(w, h)); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+    cx.imageSmoothingQuality = "high"; // 거칠게 줄이면 어두운 사진의 잡티가 남아 못 읽음(크기를 바꾸면 초기화돼 매번 지정)
     cx.drawImage(img, x, y, w, h, 0, 0, cv.width, cv.height); const d = cx.getImageData(0, 0, cv.width, cv.height), r = jsQR(d.data, cv.width, cv.height, { inversionAttempts: "dontInvert" }); return r && r.data; };
   try {
-    for (const m of [900, 1600]) { const r = scan(0, 0, W, H, m); if (r) return r; await new Promise(f => setTimeout(f, 0)); }
+    if (window.BarcodeDetector) try { // 휴대폰에 내장된 읽기(주로 안드로이드)가 있으면 먼저. 없거나 못 읽으면 아래 jsQR로
+      const r = await new BarcodeDetector({ formats: ["qr_code"] }).detect(img), t = r.map(x => x.rawValue).find(parseTicketQR); if (t) return t;
+    } catch {}
+    for (const m of [900, 1600, 500]) { const r = scan(0, 0, W, H, m); if (r) return r; await new Promise(f => setTimeout(f, 0)); }
     for (const fy of [.5, .25, 0]) for (const fx of [.25, 0, .5]) { const r = scan(W * fx, H * fy, W / 2, H / 2, 1200); if (r) return r; await new Promise(f => setTimeout(f, 0)); }
     return null;
   } finally { img.close(); }

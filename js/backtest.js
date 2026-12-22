@@ -216,7 +216,7 @@ function renderBT() {
     추천과 똑같은 전략·제외 규칙을 씁니다. 무작위 기준: 게임당 평균 0.800개 일치, 3개 이상 ${(P3 * 100).toFixed(2)}%.
     z는 같은 회차 게임끼리 겹치는 영향까지 반영했고, 전략을 ${m}개 비교하므로 |z| &gt; ${zc.toFixed(2)}여야 유의합니다.`
     + (btFromCache ? ` <b>이전에 계산한 결과를 불러왔습니다</b>(새 회차가 나오면 자동 다시 계산)` : "")
-    + ` <span id="btRecalc" role="button" style="text-decoration:underline;cursor:pointer;color:var(--ink2)">🔄 다시 계산</span>`;
+    + ` <button type="button" id="btRecalc" class="linkBtn">🔄 다시 계산</button>`;
   $("bt").innerHTML = "<tr><th>전략</th><th>평균 일치</th><th>3개+</th><th>4개+</th><th>z</th><th>판정</th></tr>" + rows.map(k => {
     const name = STRATS[k][0];
     if (k === "deep" && !BT.deep) { const mean = dl.hit / dl.n, z = btZ(dl), has3 = dl.h3 != null;

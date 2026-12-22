@@ -488,12 +488,16 @@ function buyResult(e) { // 추첨 전이면 null
 }
 const buyCost = e => e.g.length * (e.no <= 87 ? 2000 : 1000);
 const wonS = v => (v < 0 ? "-" : "") + won(Math.abs(v)); // 1억 이상은 "20.4억원"처럼 짧게
+const keepBuy = () => navigator.storage?.persist?.().catch(() => {}); // 공간이 모자랄 때 브라우저가 기록을 알아서 지우지 않게 부탁(거절될 수도 있음)
+const BUY_TIP = 5; // 백업하지 않은 기록이 이만큼 쌓이면 안내
+const buySaved = () => { try { return +localStorage.getItem("lottoBuySaved") || 0; } catch { return 0; } };
+const markSaved = () => { try { localStorage.setItem("lottoBuySaved", Date.now()); } catch {} };
 function addBuy(no, games) { // 결과 문구를 돌려줌
   const L = loadBuy(), key = JSON.stringify(games);
   if (L.some(e => e.no === no && JSON.stringify(e.g) === key)) return "이미 기록한 번호예요";
   if (L.length >= BUY_MAX) return `기록이 가득 찼어요(${BUY_MAX}건). 오래된 기록을 지워 주세요`;
   if (!putBuy([{ no, at: Date.now(), g: games }, ...L])) return "저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요";
-  renderBuy(); return `제${no}회 ${games.length}게임을 기록했어요`;
+  keepBuy(); renderBuy(); return `제${no}회 ${games.length}게임을 기록했어요`;
 }
 function renderBuy() {
   const L = loadBuy().sort((a, b) => b.no - a.no || b.at - a.at), done = L.map(e => [e, buyResult(e)]).filter(x => x[1]);
@@ -506,6 +510,8 @@ function renderBuy() {
       ${r ? payNote(r.d, r.r) : ""}
       <button type="button" class="buyDel" data-no="${e.no}" data-at="${e.at}">이 기록 지우기</button></details>`;
   }).join("") : '<p class="note">아직 기록이 없습니다.</p>';
+  const un = L.filter(e => e.at > buySaved()).length;
+  $("buyTip").hidden = un < BUY_TIP; $("buyTip").textContent = `💾 아직 백업하지 않은 기록이 ${un}건 있어요. 아래 '기록 백업'에서 파일로 내보내 두면 휴대폰을 바꿔도 되살릴 수 있습니다.`;
   // 지난 회차 당첨번호 카드에 내가 산 번호 결과를 한 줄로
   const mine = done.filter(([e]) => e.no === LAST.no), all = mine.flatMap(([, r]) => r.r), hit = [1, 2, 3, 4, 5].filter(k => all.includes(k)).map(k => `${k}등 ${all.filter(x => x === k).length}게임`);
   $("buyLast").hidden = !mine.length;
@@ -523,11 +529,11 @@ $("buyGo").onclick = () => {
   const { games, bad } = parseGames($("buyIn").value), no = +$("buyNo").value;
   if (!Number.isInteger(no) || no < 1 || no > NEXT) return say($("buyMsg"), `회차는 1~${NEXT} 사이로 적어 주세요`);
   if (!games.length || bad.length) return say($("buyMsg"), bad.length ? `${bad.join(", ")}번째 줄 번호를 확인해 주세요` : "한 줄에 1~45 사이 숫자 6개씩 적어 주세요");
-  say($("buyMsg"), addBuy(no, games)); $("buyIn").value = "";
+  const m = addBuy(no, games); say($("buyMsg"), m); if (m.endsWith("기록했어요")) $("buyIn").value = ""; // 저장하지 못했으면 적은 번호를 남겨 둠
 };
 $("buySave").onclick = () => {
   const L = loadBuy(); if (!L.length) return say($("buyMsg2"), "내보낼 기록이 없어요");
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(L)], { type: "application/json" })); a.download = "로분소-구매기록.json"; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(L)], { type: "application/json" })); a.download = "로분소-구매기록.json"; a.click(); markSaved(); renderBuy();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 $("buyLoad").onclick = () => $("buyFile").click();
@@ -537,7 +543,8 @@ $("buyFile").onchange = async () => {
   const L = loadBuy(), k = e => e.no + JSON.stringify(e.g), seen = new Set(L.map(k)), fresh = add.filter(e => !seen.has(k(e)) && seen.add(k(e))).map(e => ({ no: e.no, at: e.at, g: e.g }));
   if (!add.length) return say($("buyMsg2"), "구매 기록 파일이 아니에요");
   if (L.length + fresh.length > BUY_MAX) return say($("buyMsg2"), `합치면 ${BUY_MAX}건을 넘어 불러오지 못했어요`);
-  say($("buyMsg2"), putBuy(L.concat(fresh)) ? `${fresh.length}건을 불러왔어요` : "저장하지 못했어요"); renderBuy();
+  const ok = putBuy(L.concat(fresh)); if (ok) { keepBuy(); if (!L.length) markSaved(); } // 빈 곳에 불러왔으면 그 파일이 곧 백업
+  say($("buyMsg2"), ok ? `${fresh.length}건을 불러왔어요` : "저장하지 못했어요"); renderBuy();
 };
 // 용지 QR(2026-12-22): 동행복권 주소의 v=회차 4자리 + (구분 글자 1개 + 번호 12자리)×게임 수 + 꼬리 숫자. 빈 게임은 0으로 채워질 수 있어 건너뜀
 // 주소를 열지 않고 글자만 읽는다. 사진은 기기 안에서만 처리(서버로 안 보냄)

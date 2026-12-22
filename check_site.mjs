@@ -68,7 +68,7 @@ const PAGES = [
     document.getElementById("qRandom").click();
     if (document.querySelectorAll("#sets .ball").length !== 30) bad.push("번호 뽑기 버튼을 눌러도 5게임이 나오지 않음");
     if (document.querySelectorAll("#latest .ball").length !== 7) bad.push("지난 회차 당첨번호가 나오지 않음");
-    return bad; }`],
+    return bad.concat(await leakTest()); }`],
   ["tools.html", `async () => toolsTest()`],
   ["stats.html", need("svg rect")],
   [`report/${last}.html`, need(".balls .ball")],

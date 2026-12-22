@@ -103,3 +103,25 @@ LUNAR.then(() => {
   if (loadBTCache()) { renderBT(); backtestProfile(); } // 같은 코드·같은 회차면 지난 결과를 그대로 표시
   else runBaseBT();
 });
+// 백테스트에 미래 번호가 섞이지 않는지 시험 (공개 전 점검 check_site.mjs가 부름, 10초쯤 걸림). 정상이면 [].
+// 1) 워커에는 전역 통계(freq·LAST 등)가 없으므로, 전략이 그것을 쓰면 워커 성적에서 게임이 빠짐
+// 2) T회 뒤 당첨번호를 전부 가짜로 바꿔 다시 뽑아도 T+1회까지 뽑은 번호의 성적이 그대로여야 함
+// 내 정보가 필요한 전략(PROFILE)은 시험하지 않음
+async function leakTest(T = 1000) {
+  const bad = [], idle = async () => { while (btBusy) await new Promise(r => setTimeout(r, 100)); };
+  await LUNAR; await idle();
+  if (btFromCache) { runBaseBT(); await idle(); }
+  if (!window.__btViaWorker) return [`백테스트: 워커가 돌지 않음(${window.__btWerr || "이유 모름"})`];
+  const keys = DLH ? baseKeys.concat("deep") : baseKeys, orig = {}, picks = {}, real = D.map(d => d.n), R = rng(T);
+  keys.forEach(k => { if (!BT[k] || BT[k].n !== 5 * (N - BT_START + 1)) bad.push(`백테스트: ${k}가 못 뽑은 게임이 있음 — 전략 함수가 기준값 c가 아닌 전역 값을 쓰는지 확인`); });
+  keys.forEach(k => { orig[k] = STRATS[k][2]; picks[k] = []; STRATS[k][2] = (r, c, g) => picks[k][c.pastSet.size * 5 + g] = orig[k](r, c, g); }); // pastSet.size = 지금까지 지난 회차 수
+  try {
+    for (let i = T; i < N; i++) D[i].n = quick6(R);
+    await new Promise(done => runBacktest(keys, done));
+  } finally { real.forEach((n, i) => D[i].n = n); keys.forEach(k => STRATS[k][2] = orig[k]); }
+  keys.filter(k => BT[k]).forEach(k => { for (let j = (BT_START - 1) * 5; j < (T + 1) * 5; j++) {
+    const n = real[Math.floor(j / 5)], p = picks[k][j];
+    if (!p || p.filter(x => n.includes(x)).length !== BT[k].g[j]) { bad.push(`백테스트: ${k}에 미래 번호가 섞임(제${Math.floor(j / 5) + 1}회)`); break; }
+  } });
+  return bad;
+}

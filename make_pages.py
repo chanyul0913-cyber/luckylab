@@ -139,7 +139,7 @@ def footer(R):
     <div><h4>데이터 출처</h4><p>당첨번호·당첨금: <a href="https://www.dhlottery.co.kr/" rel="noopener" target="_blank">동행복권</a> 공식 발표<br>마지막 반영: 제{LAST["no"]}회 ({date(LAST["ymd"])})</p></div>
     <div><h4>개인정보</h4><p>입력한 사주·뽑은 번호·구매 기록은 이 기기의 브라우저에만 저장되며 어디로도 전송되지 않습니다.</p></div>
   </div>
-  <p class="links"><a href="{home}">처음으로</a><a href="{R}about.html">서비스 소개</a><a href="{R}method.html">분석 방법론</a><a href="{R}report/">회차 리포트</a><a href="{R}stats.html">통계 대시보드</a><a href="{R}tools.html">분석 도구</a><a href="{R}terms.html">이용약관</a><a href="{R}privacy.html"><b>개인정보처리방침</b></a></p>
+  <p class="links"><a href="{home}">처음으로</a><a href="{home}#guide">사용 설명서</a><a href="{R}about.html">서비스 소개</a><a href="{R}method.html">분석 방법론</a><a href="{R}report/">회차 리포트</a><a href="{R}stats.html">통계 대시보드</a><a href="{R}tools.html">분석 도구</a><a href="{R}terms.html">이용약관</a><a href="{R}privacy.html"><b>개인정보처리방침</b></a></p>
   <p class="copy">© 2026 로분소 · 동행복권과 무관한 독립 데이터 분석 서비스입니다.</p>
 </footer>"""
 

@@ -215,7 +215,9 @@ select,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .form legend{font-size:13px;color:var(--ink2);margin-bottom:4px}
 .ymd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .guide summary{cursor:pointer;font-size:16px;color:var(--ink)}
-.guide h3{font-size:15px;margin:18px 0 6px}
+.guide .gs{border-top:1px solid var(--line);padding:10px 0}
+.guide .gs>summary{font-size:15px;font-weight:700}
+.guide .gs[open]>summary{color:var(--brand);margin-bottom:6px}
 .guide p,.guide li,.guide dd{font-size:14px;color:var(--ink2)}
 .guide ul,.guide ol{padding-left:20px;margin:0}
 .guide li{margin:3px 0}
@@ -227,6 +229,7 @@ select,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 /* 휴대폰에서 추천 번호 6개가 한 줄에 다 들어가게 (전엔 5개 + 1개로 줄이 나뉨) */
 @media (max-width:480px){#sets .balls{gap:4px;flex-wrap:nowrap}#sets .balls .ball{width:min(34px,calc((100% - 20px) / 6));height:auto;aspect-ratio:1;font-size:14px}}
 button.big{font-size:17px;padding:16px 12px;border-radius:12px}
+.qbtns .wide{grid-column:1/-1;font-weight:700;padding:13px 12px;font-size:16px}
 button.alt{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .linkish{border:0;background:none;color:var(--ink2);padding:10px 0 0;font-size:14px;text-decoration:underline}
 .cq{border:2px solid var(--accent);border-radius:12px;padding:12px;margin:8px 0}

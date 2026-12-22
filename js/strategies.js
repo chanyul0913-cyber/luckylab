@@ -640,6 +640,10 @@ function showQuick(p) {
 
 // 맨 위 빠른 시작 버튼
 $("qRandom").onclick = () => { generate(); $("sets").scrollIntoView({ behavior: "smooth", block: "start" }); };
+$("qTicket").onclick = () => { $("buyCard").scrollIntoView({ block: "start" }); $("qrFile").click(); };
+// 다른 페이지의 '사용 설명서' 링크(#guide)로 들어오면 펼쳐서 보여 줌
+const openGuide = () => { if (location.hash === "#guide") { $("guide").open = true; $("guide").scrollIntoView(); } };
+addEventListener("hashchange", openGuide); openGuide();
 $("qCeleb").onclick = () => { const c = $("celebs"); c.scrollIntoView({ behavior: "smooth", block: "center" }); c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); };
 
 // 그림 사용법: 옆으로 밀어 넘기는 슬라이드

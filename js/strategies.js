@@ -417,6 +417,16 @@ function parseGames(t) {
 const prizeRank = (hit, bonus) => hit === 6 ? 1 : hit === 5 && bonus ? 2 : hit === 5 ? 3 : hit === 4 ? 4 : hit === 3 ? 5 : 0;
 // 1인당 당첨금. shortcut: 4·5등은 지금 고정 금액(5만·5천원)으로 표시 — 초기 회차(2004년 이전)는 실제와 다를 수 있음, 필요하면 data.js에 4·5등 금액도 넣기
 const prizeAmt = (d, r) => [0, d.a1, d.a2, d.a3, 50000, 5000][r] || 0;
+// 당첨금 받을 기한·장소 (동행복권 당첨자 가이드·미지급당첨금 표, 2026-12-22 확인)
+// 기한은 지급개시일(일요일)부터 1년인데 끝나는 날이 늘 일요일이거나 월요일이라 추첨일+366일(월요일)이 된다. 그날이 공휴일이면 더 늦춰질 수 있음
+const payDue = d => new Date(Date.UTC(+d.ymd.slice(0, 4), +d.ymd.slice(4, 6) - 1, +d.ymd.slice(6) + 366));
+const PAY_AT = [[1, "NH농협은행 본점(용지·신분증)"], [2, "NH농협은행 지점(용지·신분증)"], [3, "NH농협은행 지점(용지·신분증)"], [4, "로또 판매점(용지)"], [5, "로또 판매점(용지)"]];
+function payNote(d, ranks) { // 당첨이 없으면 빈 글
+  const at = PAY_AT.filter(([k]) => ranks.includes(k)); if (!at.length) return "";
+  const t = payDue(d), left = Math.floor((t - 9 * 36e5 + 864e5 - Date.now()) / 864e5); // 한국 날짜 기준, 0 = 오늘이 마지막 날
+  if (left < 0) return '<p class="note">⏰ 당첨금 받을 기한(1년)이 지났습니다.</p>';
+  return `<p class="note">💰 <b>${t.getUTCFullYear()}년 ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일까지</b> 받으세요(${left <= 30 ? `<b>${left ? left + "일 남음" : "오늘까지"}</b>, ` : ""}마지막 날은 판매점에서 못 받을 수 있으니 미리). ${at.map(([k, w]) => `${k}등: ${w}`).join(" · ")}</p>`;
+}
 function showWinNo() {
   const d = D[+$("ckNo").value - 1];
   $("ckWin").innerHTML = d ? `${fmtDate(d.ymd)} 당첨번호 <span class="balls sm" style="display:inline-flex;vertical-align:middle">${d.n.map(ball).join("")}<span class="plus">+</span>${ball(d.b)}</span>` : "";
@@ -431,16 +441,16 @@ function checkWin() {
   const { games, bad } = parseGames(t);
   if (!games.length) return err(bad.length ? "1~45 사이의 서로 다른 숫자 6개로 된 줄이 없어요. 번호를 확인해 주세요." : "번호를 찾지 못했어요. 한 줄에 1~45 사이 숫자 6개씩 적어 주세요.");
   if (bad.length) err(`${bad.join(", ")}번째 줄은 1~45 사이의 서로 다른 숫자 6개가 아니라 빼고 확인했어요.`);
-  const win = new Set(d.n); let best = 0, tot = 0;
+  const win = new Set(d.n), ranks = []; let best = 0, tot = 0;
   $("ckOut").innerHTML = games.map((g, i) => {
     const h = g.filter(x => win.has(x)).length, bon = g.includes(d.b), r = prizeRank(h, bon), amt = prizeAmt(d, r);
-    tot += h; if (r && (!best || r < best)) best = r;
+    tot += h; ranks.push(r); if (r && (!best || r < best)) best = r;
     return `<div class="set"><span class="idx">${i + 1}게임</span><div class="balls sm">${g.map(x => `<span class="ball ${ballCls(x)} ${win.has(x) ? "hitball" : "miss"}">${x}</span>`).join("")}</div>
       <div class="why">${r ? `<b>${r}등 당첨</b> · ${h}개 일치${r === 2 ? "+보너스" : ""} · 1인당 ${amt ? won(amt) : "금액 집계 중"}` : `낙첨 · ${h}개 일치${bon ? " (보너스 번호 포함 — 보너스는 5개 맞혔을 때만 2등으로 셈)" : ""}`}</div></div>`;
   }).join("");
   $("ckSum").innerHTML = `<div class="ckSum"><div><small>제${no}회 결과</small><b>${best ? best + "등 당첨" : "낙첨"}</b></div>
     <div><small>맞은 번호</small><b>${tot}개</b> / ${games.length}게임</div>
-    <div><small>게임당 평균</small><b>${(tot / games.length).toFixed(1)}개</b><small>무작위 0.8개</small></div></div>`;
+    <div><small>게임당 평균</small><b>${(tot / games.length).toFixed(1)}개</b><small>무작위 0.8개</small></div></div>${payNote(d, ranks)}`;
 }
 // 뽑은 번호는 이 기기에만 저장(최근 20번). '최근 뽑은 번호 불러오기'를 누를 때마다 하나씩 이전 것으로
 const loadMine = () => { try { return JSON.parse(localStorage.getItem("lottoMine") || "[]"); } catch { return []; } };
@@ -493,6 +503,7 @@ function renderBuy() {
     const r = buyResult(e), win = r ? new Set(r.d.n) : null;
     return `<details class="buyItem"><summary><b>제${e.no}회</b> ${e.g.length}게임 · ${!r ? "추첨 전" : r.best ? `<b class="buyWin">${r.best}등 당첨</b> ${r.wait ? "(금액 집계 중)" : wonS(r.sum)}` : "낙첨"}</summary>
       ${e.g.map((g, i) => `<div class="buyRow"><span class="balls sm">${g.map(x => `<span class="ball ${ballCls(x)} ${win ? win.has(x) ? "hitball" : "miss" : ""}">${x}</span>`).join("")}</span><small>${r ? r.r[i] ? r.r[i] + "등" : g.filter(x => win.has(x)).length + "개" : ""}</small></div>`).join("")}
+      ${r ? payNote(r.d, r.r) : ""}
       <button type="button" class="buyDel" data-no="${e.no}" data-at="${e.at}">이 기록 지우기</button></details>`;
   }).join("") : '<p class="note">아직 기록이 없습니다.</p>';
   // 지난 회차 당첨번호 카드에 내가 산 번호 결과를 한 줄로

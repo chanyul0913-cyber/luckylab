@@ -558,17 +558,28 @@ const loadJsQR = () => window.jsQR ? Promise.resolve() : jsqrP || (jsqrP = new P
   const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"; s.crossOrigin = "anonymous"; s.referrerPolicy = "no-referrer";
   s.integrity = "sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx";
   s.onload = ok; s.onerror = () => { jsqrP = null; s.remove(); no(new Error("load")); }; document.head.append(s); }));
+const QR_MS = 5000; // 사진 한 장에 쓰는 시간(ms). 넘으면 그만 찾음 — 느린 휴대폰에서 화면이 오래 멈추지 않게
 async function readQR(file) { // 사진 → QR 글자(못 읽으면 null). 크기를 바꿔 가며, 그래도 안 되면 조각으로 나눠 다시 찾음
   const img = await createImageBitmap(file), W = img.width, H = img.height, cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
-  const scan = (x, y, w, h, max) => { const k = Math.min(1, max / Math.max(w, h)); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+  const sharpen = (d, w, h) => { // 흐린 사진용: 주변 5×5 평균과의 차이를 1.5배 더함
+    const g = new Uint8Array(w * h); for (let i = 0; i < g.length; i++) g[i] = d[i * 4 + 1];
+    for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+      const i = y * w + x; let s = 0; for (let k = i - 2 * w; k <= i + 2 * w; k += w) s += g[k - 2] + g[k - 1] + g[k] + g[k + 1] + g[k + 2];
+      d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = g[i] * 2.5 - s * .06;
+    } };
+  const scan = (x, y, w, h, max, sharp) => { const k = Math.min(1, max / Math.max(w, h)); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
     cx.imageSmoothingQuality = "high"; // 거칠게 줄이면 어두운 사진의 잡티가 남아 못 읽음(크기를 바꾸면 초기화돼 매번 지정)
-    cx.drawImage(img, x, y, w, h, 0, 0, cv.width, cv.height); const d = cx.getImageData(0, 0, cv.width, cv.height), r = jsQR(d.data, cv.width, cv.height, { inversionAttempts: "dontInvert" }); return r && r.data; };
+    cx.drawImage(img, x, y, w, h, 0, 0, cv.width, cv.height); const d = cx.getImageData(0, 0, cv.width, cv.height); if (sharp) sharpen(d.data, cv.width, cv.height);
+    const r = jsQR(d.data, cv.width, cv.height, { inversionAttempts: "dontInvert" }); return r && r.data; };
   try {
     if (window.BarcodeDetector) try { // 휴대폰에 내장된 읽기(주로 안드로이드)가 있으면 먼저. 없거나 못 읽으면 아래 jsQR로
       const r = await new BarcodeDetector({ formats: ["qr_code"] }).detect(img), t = r.map(x => x.rawValue).find(parseTicketQR); if (t) return t;
     } catch {}
-    for (const m of [900, 1600, 500]) { const r = scan(0, 0, W, H, m); if (r) return r; await new Promise(f => setTimeout(f, 0)); }
-    for (const fy of [.5, .25, 0]) for (const fx of [.25, 0, .5]) { const r = scan(W * fx, H * fy, W / 2, H / 2, 1200); if (r) return r; await new Promise(f => setTimeout(f, 0)); }
+    const all = [[0, 0, W, H]], part = [.5, .25, 0].flatMap(fy => [.25, 0, .5].map(fx => [W * fx, H * fy, W / 2, H / 2])), end = performance.now() + QR_MS;
+    for (const [areas, max, sharp] of [[all, 900], [all, 1600], [all, 500, 1], [all, 700, 1], [all, 1050], [part, 500, 1], [part, 700, 1], [part, 1200]]) for (const a of areas) {
+      if (performance.now() > end) return null;
+      const r = scan(...a, max, sharp); if (r) return r; await new Promise(f => setTimeout(f, 0));
+    }
     return null;
   } finally { img.close(); }
 }

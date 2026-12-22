@@ -67,6 +67,10 @@ window.selfTest = async function selfTest() {
     const L0 = D[N - 1], br = buyResult({ no: N, g: [L0.n, [...L0.n.slice(0, 5), L0.b], [...L0.n.slice(0, 3), ...NUMS.filter(x => !L0.n.includes(x) && x !== L0.b).slice(0, 3)]] });
     if (br.r.join() !== "1,2,5" || br.best !== 1 || br.sum !== prizeAmt(L0, 1) + prizeAmt(L0, 2) + 5000 || buyResult({ no: N + 1, g: [L0.n] }) !== null) problems.push("유닛: 구매 기록 등수 계산 이상");
     if (cleanBuy([{ no: 1, at: 1, g: [[1, 2, 3, 4, 5, 6]] }, { no: 1, at: 1, g: [[1, 2, 3, 4, 5, "<b>"]] }, { no: "1", at: 1, g: [] }, null]).length !== 1 || cleanBuy({}).length) problems.push("유닛: 구매 기록 검사(cleanBuy) 이상");
+    const qa = parseTicketQR("https://m.dhlottery.co.kr/qr.do?method=winQr&v=1125m152023263944m070827293643m161722303743m010821273639m2533344044450000000645"), // 실제 용지 형식(5게임 + 꼬리 숫자)
+      qb = parseTicketQR("http://qr.dhlottery.co.kr/?v=0949q142135364044n0000000000001904598894");
+    if (!qa || qa.no !== 1125 || qa.g.length !== 5 || qa.g[4].join() !== "25,33,34,40,44,45" || !qb || qb.no !== 949 || qb.g.length !== 1 || qb.g[0].join() !== "14,21,35,36,40,44") problems.push("유닛: 용지 QR 읽기 이상");
+    if (parseTicketQR("https://example.com/?v=1125m152023263944") || parseTicketQR("https://m.dhlottery.co.kr/?v=1125m152023263999") || parseTicketQR(null)) problems.push("유닛: 용지 QR이 잘못된 주소·번호를 통과시킴");
     const wasFC = btFromCache; saveBTCache(); const okc = loadBTCache(); btFromCache = wasFC;   // 캐시 저장→읽기 왕복(화면 표시는 원래대로)
     if (!okc) problems.push("유닛: 백테스트 캐시 저장→읽기 실패");
   }

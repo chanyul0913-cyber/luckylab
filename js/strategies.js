@@ -522,6 +522,41 @@ $("buyFile").onchange = async () => {
   if (L.length + fresh.length > BUY_MAX) return say($("buyMsg2"), `합치면 ${BUY_MAX}건을 넘어 불러오지 못했어요`);
   say($("buyMsg2"), putBuy(L.concat(fresh)) ? `${fresh.length}건을 불러왔어요` : "저장하지 못했어요"); renderBuy();
 };
+// 용지 QR(2026-12-22): 동행복권 주소의 v=회차 4자리 + (구분 글자 1개 + 번호 12자리)×게임 수 + 꼬리 숫자. 빈 게임은 0으로 채워질 수 있어 건너뜀
+// 주소를 열지 않고 글자만 읽는다. 사진은 기기 안에서만 처리(서버로 안 보냄)
+function parseTicketQR(t) {
+  const m = /dhlottery\.co\.kr\/\S*[?&]v=(\d{4})((?:[a-z]\d{12})+)/i.exec(t || ""); if (!m) return null;
+  const g = m[2].match(/[a-z]\d{12}/gi).map(b => b.slice(1)).filter(b => !/^0+$/.test(b)).map(b => b.match(/\d\d/g).map(Number).sort((a, b) => a - b));
+  return +m[1] >= 1 && g.length && g.every(okGame) ? { no: +m[1], g } : null;
+}
+let jsqrP = null;
+const loadJsQR = () => window.jsQR ? Promise.resolve() : jsqrP || (jsqrP = new Promise((ok, no) => { // 처음 쓸 때만 받음
+  const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"; s.crossOrigin = "anonymous"; s.referrerPolicy = "no-referrer";
+  s.integrity = "sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx";
+  s.onload = ok; s.onerror = () => { jsqrP = null; s.remove(); no(new Error("load")); }; document.head.append(s); }));
+async function readQR(file) { // 사진 → QR 글자(못 읽으면 null). 크기를 바꿔 가며, 그래도 안 되면 조각으로 나눠 다시 찾음
+  const img = await createImageBitmap(file), W = img.width, H = img.height, cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+  const scan = (x, y, w, h, max) => { const k = Math.min(1, max / Math.max(w, h)); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+    cx.drawImage(img, x, y, w, h, 0, 0, cv.width, cv.height); const d = cx.getImageData(0, 0, cv.width, cv.height), r = jsQR(d.data, cv.width, cv.height, { inversionAttempts: "dontInvert" }); return r && r.data; };
+  try {
+    for (const m of [900, 1600]) { const r = scan(0, 0, W, H, m); if (r) return r; await new Promise(f => setTimeout(f, 0)); }
+    for (const fy of [.5, .25, 0]) for (const fx of [.25, 0, .5]) { const r = scan(W * fx, H * fy, W / 2, H / 2, 1200); if (r) return r; await new Promise(f => setTimeout(f, 0)); }
+    return null;
+  } finally { img.close(); }
+}
+$("qrGo").onclick = () => $("qrFile").click();
+$("qrFile").onchange = async () => {
+  const fs = [...$("qrFile").files]; $("qrFile").value = ""; if (!fs.length) return;
+  const out = [], msg = $("qrMsg"); $("qrGo").disabled = true; msg.textContent = "QR을 찾는 중…";
+  try { await loadJsQR(); } catch { msg.textContent = "QR 읽기 파일을 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요."; $("qrGo").disabled = false; return; }
+  for (const [i, f] of fs.entries()) {
+    const head = fs.length > 1 ? `${i + 1}번째 사진: ` : "";
+    try { const t = await readQR(f), q = parseTicketQR(t);
+      out.push(head + (!t ? "QR을 찾지 못했어요. QR이 크고 또렷하게 나오도록 가까이서 다시 찍어 주세요" : !q ? "로또 6/45 용지의 QR이 아니에요" : q.no > NEXT ? "회차를 확인할 수 없는 용지예요" : addBuy(q.no, q.g)));
+    } catch { out.push(head + "사진을 열지 못했어요"); }
+  }
+  msg.textContent = out.join(" · "); $("qrGo").disabled = false;
+};
 renderBuy();
 addEventListener("storage", e => { if (e.key === "lottoBuy") renderBuy(); }); // 다른 창(분석 도구)에서 기록했을 때
 

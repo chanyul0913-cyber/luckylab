@@ -3,7 +3,7 @@
 // 끝날 때: 0 = 정상, 1 = 화면 고장(공개 막음). 브라우저가 안 켜지는 등 점검 도구 쪽 문제는 경고만 하고 0 (당첨번호 반영까지 막지 않게)
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
-import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 
@@ -25,8 +25,13 @@ const server = createServer((q, r) => {
 await new Promise(r => server.listen(0, "127.0.0.1", r));
 const site = `http://127.0.0.1:${server.address().port}${BASE}`;
 
+// 임시 브라우저 폴더(약 40MB)는 끝날 때 지운다. 중간에 강제로 꺼져 남은 1시간 넘은 것도 다음 실행 때 지움 (2026-12-22: C에 52개, 2.2GB가 쌓였음)
+const wipe = d => { try { rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch {} };
+for (const n of readdirSync(tmpdir())) if (/^robunso-check-\w{6}$/.test(n)) try { if (Date.now() - statSync(join(tmpdir(), n)).mtimeMs > 36e5) wipe(join(tmpdir(), n)); } catch {}
 const prof = mkdtempSync(join(tmpdir(), "robunso-check-"));
-const browser = spawn(exe, ["--headless=new", "--no-sandbox", "--no-first-run", "--remote-debugging-port=0", `--user-data-dir=${prof}`, "about:blank"], { stdio: "ignore" });
+let pid = 0; // 진짜 브라우저 번호: 엣지는 처음 켠 프로그램이 다른 번호로 갈아타서 browser.kill()로 안 꺼질 때가 있음
+process.on("exit", () => { try { if (pid) process.kill(pid); } catch {} wipe(prof); });
+const browser = spawn(exe, ["--headless=new", "--no-sandbox", "--no-first-run", "--remote-debugging-port=0", `--user-data-dir=${prof}`, "about:blank"], { stdio: "ignore", env: { ...process.env, TEMP: prof, TMP: prof } });
 let spawnErr = false, wsUrl = ""; browser.on("error", () => spawnErr = true);
 for (let i = 0; i < 150 && !wsUrl && !spawnErr; i++) { // 브라우저가 켜지면 이 파일에 접속 번호를 적어 둠
   await sleep(200);
@@ -42,6 +47,8 @@ ws.onmessage = m => {
   else if (d.method === "Runtime.exceptionThrown") { const x = d.params.exceptionDetails; (thrown[d.sessionId] ??= []).push((x.exception?.description || x.text).split("\n")[0]); }
 };
 const send = (method, params = {}, sessionId) => new Promise(r => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params, sessionId })); });
+
+pid = (await send("SystemInfo.getProcessInfo")).result?.processInfo?.find(p => p.type === "browser")?.id || 0;
 
 // 화면 하나를 열고 식을 계산해 문제 목록을 돌려줌
 async function check(path, expression) {
@@ -83,6 +90,7 @@ for (let t = 1; t <= 2; t++) { // 우연한 실패(통신 끊김 등)로 막지 
   if (!bad.length) break;
   console.log(`${t}번째 점검에서 문제 ${bad.length}개:\n- ${bad.join("\n- ")}`);
 }
+ws.onerror = null; // 이제부터 연결이 끊기는 것은 정상(브라우저를 닫음) — 안 끄면 고장 난 화면도 "점검 못 함"으로 통과됨
 await Promise.race([send("Browser.close"), sleep(3000)]); browser.kill(); server.close();
 if (bad.length) { console.log(`::error::화면 점검 실패 — 공개하지 않습니다. ${bad.slice(0, 5).join(" / ")}`); process.exit(1); }
 console.log(`✅ 화면 ${PAGES.length}개 점검 통과 (제${last}회까지)`); process.exit(0);

@@ -37,6 +37,7 @@
 | `lotto645.csv`, `data.js`, `dl.js`, `dlhist.json`, `rich.js` | **자동 생성 데이터.** 위 스크립트로만 만든다 | **아니오** |
 | `.github/workflows/update.yml` | 자동 갱신·배포 파이프라인 | 예 (신중히) |
 | `manifest.webmanifest`, `icon-192.png`, `icon-512.png` | PWA 홈 화면 추가용 아이콘·정보 | 거의 안 고침 |
+| `og.png` | 카톡 등으로 주소를 공유할 때 보이는 그림(1200×630, 2026-12-22). 모든 페이지가 함께 씀 | 거의 안 고침 |
 | `make_pages.py` | 부가 페이지 생성기(2026-11-29). 배포 때 `python make_pages.py _site 실행번호`로 `report/회차.html`(1회~최신 회차별 분석 리포트), `report/index.html`, `stats.html`(통계 대시보드: 기간 선택 출현 그래프·번호별 상세표(제목 눌러 정렬, 미출현·평균·최장 간격)·구간·끝수·고저 실제 vs 이론. 그래프 눈금 글자는 그림 밖 HTML `.svx`), `tools.html`(분석 도구, 코드는 `js/tools.js`), `404.html`(없는 주소 안내 — `<base href="/luckylab/">`가 들어 있어 도메인을 옮기면 같이 고침), `about.html`·`method.html`·`terms.html`·`privacy.html`(소개·방법론·약관·개인정보처리방침), `sitemap.xml`을 만든다. **결과물은 커밋하지 않음(.gitignore)** — 내 PC 미리 보기는 `python -I -X utf8 make_pages.py .`. 머리글·바닥글 틀은 `page()`·`footer()` 한 곳. 첫 화면 바닥글 링크(index.html)와 맞춰 둘 것. 전략 개수·제외 규칙·백테스트 방식·갱신 시간을 바꾸면 `method.html` 본문도 고친다. 약관·개인정보 내용을 바꾸면 `TODAY_RULES`(시행일)도 바꾼다 | 예 |
 | `sitemap.xml` | **make_pages.py가 자동 생성**(전 페이지 포함). 구글 서치 콘솔·네이버 서치어드바이저에 `https://chanyul0913-cyber.github.io/luckylab/sitemap.xml`로 제출. `robots.txt`는 주소 맨 앞(도메인 뿌리)에만 효력이 있어 `/luckylab/` 아래에선 의미가 없으므로 만들지 않음 — 도메인을 옮기면 그때 추가하고 `make_pages.py`의 `SITE`도 바꿈 | 아니오 |
 | `sw.js` | 서비스 워커: 홈 화면 추가·오프라인. **저장 공간(Cache Storage)은 같은 github.io 주소의 다른 사이트(예: hanyeon)와 함께 쓰므로 옛 캐시는 `robunso-`로 시작하는 것만 지운다.** localStorage도 함께 쓰니 키 이름은 `lotto…`로 시작하게. 화면·데이터 파일은 주소의 `?v=배포번호`가 저장본과 같으면 저장본을 바로 쓰고(재방문 속도), 다르면 네트워크에서 받아 갱신이 자동 반영된다(2026-12-02). 이 판단은 index.html의 `?v=` 치환에 기대므로 그 치환을 없애면 sw.js도 고친다. 페이지 이동(리포트 등)은 매번 서버에 새 버전인지 물어보고(`cache: "no-cache"`, 2026-12-05: 배포 직후 옛 페이지가 보이던 문제) 페이지마다 자기 주소로 저장하고, 오프라인이면 그 페이지 → 없으면 첫 화면. **화면 파일 구조를 바꿨으면 `VER`을 1 올려** 옛 캐시를 비운다 | 예 (신중히) |
@@ -77,9 +78,9 @@
 - 토요일 20:00(KST) 판매 마감 뒤 새 회차 반영 전에는 `SALE_CLOSED`가 참 → `NEXT`(대상 회차)·`drawDate`가 한 주 뒤로 넘어감. 다음 회차 번호는 `LAST.no + 1` 대신 `NEXT`를 쓴다.
 - 백테스트 결과는 localStorage(`lottoBT`)에 캐시된다. **전략·제외 규칙·점수 계산을 바꿨으면 `BT_CACHE_VER`를 반드시 1 올려** 지난 캐시를 무효화한다(안 올리면 옛 성적이 그대로 보인다).
 - 외부 파일(`lunar.js`, Pretendard CSS)은 `integrity`(sha384 지문)로 위조를 막는다. **버전을 바꾸면 지문을 새로 계산**해야 한다(`curl -s 주소 | openssl dgst -sha384 -binary | openssl base64 -A`). 틀리면 그 파일이 막혀 사주 기능·글꼴이 꺼진다. 워커의 `importScripts`는 지문을 못 붙여 그대로.
-- 사주 계산: 외부 라이브러리 `lunar-javascript@1.7.7`(jsdelivr). 시간 30분 보정(서울 경도). 인터넷이 없으면 사주·만세력·유명인사주형만 꺼지고 나머지는 동작해야 함.
+- 사주 계산: 외부 라이브러리 `lunar-javascript@1.7.7`(jsdelivr). 시간 30분 보정(서울 경도). 인터넷이 없으면 사주·만세력·유명인사주형만 꺼지고 나머지는 동작해야 함. **`async`로 받으므로(2026-12-22: 이 서버가 늦으면 모든 버튼이 멈추던 문제) 읽히는 순간 실행하는 코드에서 `Solar`를 쓰지 말고 core.js의 `LUNAR`(약속)를 기다린다.** 백테스트 시작도 `LUNAR` 뒤.
 - 저장: 브라우저 localStorage만 사용(`lottoSaju`, `lottoSajuList`, `lottoMine`, `lottoBuy`, 바탕 선택 `lottoTheme`, 계산 저장용 `lottoBT`·`lottoPairSim`).
-- 첫 화면 속도: 열 때 도는 계산은 가볍게. 쌍 동시출현 무작위 시뮬레이션은 회차 수별로 `lottoPairSim`에 저장, 유명인 운세 순위(`renderCelebRank`)는 화면을 띄운 뒤 남는 시간(`requestIdleCallback`)에 계산. 확인은 스크립트별 실행 시간을 재서 한다. 서버로 개인정보를 보내지 않는다.
+- 첫 화면 속도: 열 때 도는 계산은 가볍게. 글꼴 CSS는 `media="print" data-font`로 받아 두고 머리 부분 코드가 DOMContentLoaded 뒤에 `all`로 바꾼다(index.html, make_pages.py `PRETENDARD`·`THEME_HEAD`). 늦게 채워지는 `#meta`·`#facts`·`#latest`는 style.css에서 빈 동안 자리를 잡아 둔다(화면 밀림 방지). 쌍 동시출현 무작위 시뮬레이션은 회차 수별로 `lottoPairSim`에 저장, 유명인 운세 순위(`renderCelebRank`)는 화면을 띄운 뒤 남는 시간(`requestIdleCallback`)에 계산. 확인은 스크립트별 실행 시간을 재서 한다. 서버로 개인정보를 보내지 않는다.
 - 서비스 워커는 배포된 사이트(https)에서만 등록된다. localhost·file://에서는 꺼져 있으니 개발 시 캐시 걱정 불필요.
 
 ## 디자인 규칙 (2026-11-10 정리, taste-skill에서 필요한 부분만 차용)

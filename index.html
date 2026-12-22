@@ -8,20 +8,21 @@
 <link rel="canonical" href="https://chanyul0913-cyber.github.io/luckylab/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="로분소">
 <meta property="og:title" content="로분소 — 로또 6/45 데이터 분석소"><meta property="og:description" content="전 회차 당첨번호 분석 · 번호 받기 · 당첨 확인 · 회차별 리포트 · 통계 대시보드">
-<meta property="og:url" content="https://chanyul0913-cyber.github.io/luckylab/"><meta property="og:image" content="https://chanyul0913-cyber.github.io/luckylab/icon-512.png">
+<meta property="og:url" content="https://chanyul0913-cyber.github.io/luckylab/"><meta property="og:image" content="https://chanyul0913-cyber.github.io/luckylab/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1e3a8a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <!-- 외부 파일 지문(integrity): CDN의 파일이 바뀌면 브라우저가 실행·적용을 거부. 버전을 올리면 지문도 새로 계산해야 함 -->
+<!-- 글꼴은 media="print"로 받아 두고 프로그램이 준비된 뒤(DOMContentLoaded) 적용: 느린 휴대폰에서 글꼴이 화면·버튼보다 먼저 통신을 차지하지 않게 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" data-font integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" crossorigin="anonymous" referrerpolicy="no-referrer">
 <link rel="stylesheet" href="style.css">
 <script>/* 바탕 밝게·어둡게 선택(이 기기에만 저장, lottoTheme) — 화면이 깜빡이지 않게 머리 부분에서 먼저 적용 */
 (function(){var d=document.documentElement;try{var t=localStorage.getItem("lottoTheme");if(t==="dark"||t==="light")d.dataset.theme=t}catch(e){}
 function dark(){return d.dataset.theme?d.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches}
 function sync(){var b=document.querySelector(".thm");if(b){b.setAttribute("aria-checked",dark());b.title=dark()?"밝은 바탕으로":"어두운 바탕으로"}}
 window.toggleTheme=function(){var t=dark()?"light":"dark";d.dataset.theme=t;try{localStorage.setItem("lottoTheme",t)}catch(e){}sync()};
-document.addEventListener("DOMContentLoaded",sync)})();</script>
+document.addEventListener("DOMContentLoaded",function(){sync();document.querySelector("[data-font]").media="all"})})();</script>
 </head>
 <body>
 <div id="updBar" class="updBar" role="status" hidden>
@@ -475,7 +476,8 @@ document.addEventListener("DOMContentLoaded",sync)})();</script>
 <script src="data.js"></script>
 <script src="dl.js"></script>
 <script src="rich.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.7.7/lunar.js" integrity="sha384-CkiJVUh8zHLFNZYeiszeRw7KEWYDIf1yIZ+jVnZt+omUzQLv2ilCE94w1VItn8uH" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<!-- 사주 계산 파일은 async: 이 서버가 늦어도 번호 뽑기·당첨 확인은 바로 됨. 사주 쪽은 core.js의 LUNAR를 기다림 -->
+<script async id="lunarJs" onerror="this.dataset.err=1" src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.7.7/lunar.js" integrity="sha384-CkiJVUh8zHLFNZYeiszeRw7KEWYDIf1yIZ+jVnZt+omUzQLv2ilCE94w1VItn8uH" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="js/core.js"></script>
 <script src="js/fortune.js"></script>
 <script src="js/strategies.js"></script>

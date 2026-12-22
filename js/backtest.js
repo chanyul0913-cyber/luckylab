@@ -245,4 +245,5 @@ function backtestProfile() { // 내 정보가 바뀌면 사주·별자리·점�
   const key = saju.key; btBusy = true; PROFILE.forEach(k => delete BT[k]); renderBT();
   startBT(PROFILE, res => { btBusy = false; btProfileKey = key; if (saju && saju.key === key) Object.assign(BT, res); computeMeta(); renderBT(); backtestProfile(); });
 }
-const baseKeys = SKEYS.filter(k => !PROFILE.includes(k) && k !== "deep" && k !== "btop" && ((k !== "manse" && k !== "celeb") || window.Solar));
+let baseKeys = []; // LUNAR가 끝난 뒤 selftest.js에서 정함(사주 계산이 안 되면 만세력·유명인 전략은 뺌)
+const findBaseKeys = () => SKEYS.filter(k => !PROFILE.includes(k) && k !== "deep" && k !== "btop" && ((k !== "manse" && k !== "celeb") || window.Solar));

@@ -51,6 +51,9 @@ h2{font-size:18px;margin:0 0 4px;letter-spacing:-.02em}
 .top nav a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .meta{color:var(--ink2);margin:0 0 16px;font-size:13px}
+/* 프로그램이 채우기 전에도 자리를 잡아 둠(화면이 밀리지 않게) */
+.facts:empty{min-height:30px}#latest:empty{min-height:248px}
+@media (max-width:560px){#meta{min-height:42px}.facts:empty{min-height:66px}#latest:empty{min-height:340px}}
 /* 바닥글 */
 .foot{max-width:760px;margin:0 auto;padding:8px 16px 48px;color:var(--ink2);font-size:13px;line-height:1.7}
 .foot .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;border-top:1px solid var(--line);padding-top:20px}

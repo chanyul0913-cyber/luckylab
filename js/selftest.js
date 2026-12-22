@@ -4,6 +4,7 @@
 // ---------- 자가 점검 (어떤 AI 도구로 고쳤든 수정 후 브라우저 콘솔에서 await selfTest() 실행) ----------
 // problems가 비어 있어야 정상. 화면 상태(게임 선택 등)는 건드리지 않음
 window.selfTest = async function selfTest() {
+  await LUNAR;
   const problems = [], warnings = [], ok6 = s => Array.isArray(s) && s.length === 6 && new Set(s).size === 6
     && s.every((x, i) => Number.isInteger(x) && x >= 1 && x <= 45 && (!i || s[i - 1] < x));
   // 1) 데이터: 회차 연속, 번호 형식, 7일 간격
@@ -79,7 +80,6 @@ window.selfTest = async function selfTest() {
   console.log(res.ok ? "✅ selfTest 통과" : "❌ selfTest 문제 발견", res);
   return res;
 };
-window.btReady = true;
 // 딥러닝 회차별 기록(dlhist.json): 50회마다 다시 학습한 모델이 '그 회차 전에' 낸 예측 — 딥러닝도 다른 전략처럼 백테스트하기 위함
 let DLH = null;
 async function loadDLH() {
@@ -96,5 +96,9 @@ function runBaseBT() { // 기본 전략 백테스트 전체 다시 계산 (캐�
   btFromCache = false; btBusy = true; renderBT();
   loadDLH().then(() => startBT(DLH ? baseKeys.concat("deep") : baseKeys, res => { Object.assign(BT, res); btBusy = false; computeMeta(); saveBTCache(); renderBT(); backtestProfile(); }));
 }
-if (loadBTCache()) { renderBT(); backtestProfile(); } // 같은 코드·같은 회차면 지난 결과를 그대로 표시
-else runBaseBT();
+btBusy = true; renderBT(); // 사주 계산 파일을 기다리는 동안 '계산 중'
+LUNAR.then(() => {
+  btBusy = false; baseKeys = findBaseKeys(); window.btReady = true;
+  if (loadBTCache()) { renderBT(); backtestProfile(); } // 같은 코드·같은 회차면 지난 결과를 그대로 표시
+  else runBaseBT();
+});

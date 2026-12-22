@@ -4,6 +4,11 @@
 const $ = id => document.getElementById(id);
 if (!window.LOTTO) { $("meta").textContent = "data.js가 없습니다. fetch_lotto.py를 먼저 실행하세요."; throw new Error("no data"); }
 
+// 사주 계산 라이브러리(lunar.js)는 화면을 막지 않게 따로 받는다. 다 받았거나 실패했거나 12초가 지나면 끝남(그 뒤엔 window.Solar로 되는지 확인)
+const LUNAR = new Promise(done => { const s = $("lunarJs");
+  if (window.Solar || !s || s.dataset.err) return done();
+  s.addEventListener("load", done); s.addEventListener("error", done); setTimeout(done, 12000); });
+
 // ---------- 데이터 ----------
 // 추첨 직후엔 판매액만 먼저 발표되고 당첨자 수는 0일 수 있음 → 1~3등이 모두 0이면 sales도 0으로 두어 '집계 중'으로 처리
 const D = LOTTO.map(r => ({ no: r[0], ymd: r[1], n: r.slice(2, 8), b: r[8], w1: r[9], a1: r[10], sales: r[9] || r[12] || r[14] ? r[11] : 0, a2: r[13], a3: r[15], way: r.slice(16, 19) })); // a2·a3: 2·3등 1인당 당첨금(예전 data.js엔 없음)

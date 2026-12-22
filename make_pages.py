@@ -26,7 +26,7 @@ SITE = "https://chanyul0913-cyber.github.io/luckylab/"
 REPO = "https://github.com/chanyul0913-cyber/luckylab"
 TODAY_RULES = "2026년 12월 22일"   # 약관·개인정보처리방침 시행일 (내용을 바꾸면 날짜도 바꿈)
 PRETENDARD = ('<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/'
-              'pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" '
+              'pretendardvariable-dynamic-subset.min.css" media="print" data-font integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" '
               'crossorigin="anonymous" referrerpolicy="no-referrer">')
 ODDS = "8,145,060분의 1"
 
@@ -61,7 +61,7 @@ def balls(d, sm=False):
 
 
 # 바탕 밝게·어둡게 스위치 (첫 화면 index.html과 같은 코드 — 바꾸면 둘 다)
-THEME_HEAD = '<script>/* 바탕 밝게·어둡게 선택(이 기기에만 저장, lottoTheme) — 화면이 깜빡이지 않게 머리 부분에서 먼저 적용 */\n(function(){var d=document.documentElement;try{var t=localStorage.getItem("lottoTheme");if(t==="dark"||t==="light")d.dataset.theme=t}catch(e){}\nfunction dark(){return d.dataset.theme?d.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches}\nfunction sync(){var b=document.querySelector(".thm");if(b){b.setAttribute("aria-checked",dark());b.title=dark()?"밝은 바탕으로":"어두운 바탕으로"}}\nwindow.toggleTheme=function(){var t=dark()?"light":"dark";d.dataset.theme=t;try{localStorage.setItem("lottoTheme",t)}catch(e){}sync()};\ndocument.addEventListener("DOMContentLoaded",sync)})();</script>\n'
+THEME_HEAD = '<script>/* 바탕 밝게·어둡게 선택(이 기기에만 저장, lottoTheme) — 화면이 깜빡이지 않게 머리 부분에서 먼저 적용 */\n(function(){var d=document.documentElement;try{var t=localStorage.getItem("lottoTheme");if(t==="dark"||t==="light")d.dataset.theme=t}catch(e){}\nfunction dark(){return d.dataset.theme?d.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches}\nfunction sync(){var b=document.querySelector(".thm");if(b){b.setAttribute("aria-checked",dark());b.title=dark()?"밝은 바탕으로":"어두운 바탕으로"}}\nwindow.toggleTheme=function(){var t=dark()?"light":"dark";d.dataset.theme=t;try{localStorage.setItem("lottoTheme",t)}catch(e){}sync()};\ndocument.addEventListener("DOMContentLoaded",function(){sync();document.querySelector("[data-font]").media="all"})})();</script>\n'
 THEME_BTN = '<button class="thm" type="button" role="switch" aria-checked="false" aria-label="어두운 바탕" onclick="toggleTheme()"><span class="k"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.2A7.5 7.5 0 0 1 9.8 4.5a7.5 7.5 0 1 0 9.7 9.7z"/></svg></span></button>\n'
 
 
@@ -104,7 +104,7 @@ def page(path, title, desc, body, extra_head=""):
 <link rel="canonical" href="{canon}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="로분소">
 <meta property="og:title" content="{esc(title)} | 로분소"><meta property="og:description" content="{esc(desc)}">
-<meta property="og:url" content="{canon}"><meta property="og:image" content="{SITE}icon-512.png">
+<meta property="og:url" content="{canon}"><meta property="og:image" content="{SITE}og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="{R}icon-192.png">
 {PRETENDARD}
 <link rel="stylesheet" href="{R}style.css{v}">
@@ -705,7 +705,10 @@ def sitemap():
     urls = [("", "daily", "1.0"), ("report/", "weekly", "0.8"), ("stats.html", "weekly", "0.8"), ("tools.html", "weekly", "0.8"), ("method.html", "monthly", "0.6"),
             ("about.html", "monthly", "0.5"), ("terms.html", "yearly", "0.2"), ("privacy.html", "yearly", "0.2")]
     urls += [(f"report/{d['no']}.html", "yearly", "0.5") for d in reversed(D)]
-    body = "".join(f"<url><loc>{SITE}{u}</loc><changefreq>{c}</changefreq><priority>{p}</priority></url>\n" for u, c, p in urls)
+    # 갱신 날짜: 리포트는 추첨일, 매주 바뀌는 네 화면은 최신 추첨일 (문서 화면은 날짜를 알 수 없어 넣지 않음)
+    day = {f"report/{d['no']}.html": d["ymd"] for d in D} | dict.fromkeys(["", "report/", "stats.html", "tools.html"], LAST["ymd"])
+    lm = lambda u: f"<lastmod>{day[u][:4]}-{day[u][4:6]}-{day[u][6:]}</lastmod>" if u in day else ""
+    body = "".join(f"<url><loc>{SITE}{u}</loc>{lm(u)}<changefreq>{c}</changefreq><priority>{p}</priority></url>\n" for u, c, p in urls)
     with open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8", newline="\n") as f:
         f.write(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{body}</urlset>\n')
 

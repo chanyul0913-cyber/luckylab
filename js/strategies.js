@@ -320,8 +320,8 @@ function generate() {
     const prof = PROFILE.includes(k);
     if (prof && !saju) {
       $("res" + i).innerHTML = ""; $("why" + i).innerHTML = `<b>${name}</b> · 아래 '내 정보 입력'을 먼저 저장하세요.`; return; }
-    if (k === "manse" && !manse()) { $("res" + i).innerHTML = ""; $("why" + i).innerHTML = `<b>${name}</b> · 만세력 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하세요.`; return; }
-    if (k === "celeb" && !celebPlan()) { $("res" + i).innerHTML = ""; $("why" + i).innerHTML = `<b>${name}</b> · 유명인 사주를 계산하지 못했습니다. 인터넷 연결을 확인하세요.`; return; }
+    if (k === "manse" && !manse()) { $("res" + i).innerHTML = ""; $("why" + i).innerHTML = `<b>${name}</b> · 만세력 계산을 아직 준비하지 못했습니다. 잠시 후 다시 누르고, 계속 안 되면 인터넷 연결을 확인하세요.`; return; }
+    if (k === "celeb" && !celebPlan()) { $("res" + i).innerHTML = ""; $("why" + i).innerHTML = `<b>${name}</b> · 유명인 사주 계산을 아직 준비하지 못했습니다. 잠시 후 다시 누르고, 계속 안 되면 인터넷 연결을 확인하세요.`; return; }
     const R = k === "quantum" ? cryptoR : rng(seed + i * 7919);
     let s, tries = 0;
     do s = withFix(fn, R, i); while (++tries < 5000 && (!okShape(s) || current.some(c => c.s && c.s.filter(x => s.includes(x)).length > lim)));
@@ -588,12 +588,13 @@ function applyProfile(p, save) {
     if (save) try { localStorage.setItem("lottoSaju", JSON.stringify(p)); } catch {} }
   catch (e) { saju = null; renderSaju(); $("sjMsg").textContent = e.message; }
 }
-$("sajuForm").onsubmit = e => { e.preventDefault(); applyProfile(readForm(), true); markChip(); };
+const lunarWait = async () => { if (!window.Solar) $("sjMsg").textContent = "사주 계산 준비 중…"; await LUNAR; };
+$("sajuForm").onsubmit = async e => { e.preventDefault(); await lunarWait(); applyProfile(readForm(), true); markChip(); };
 function fillForm(p) {
   $("sjName").value = p.name || ""; document.querySelector(`input[name=cal][value=${p.cal === "lunar" ? "lunar" : "solar"}]`).checked = true;
   $("sjLeap").checked = !!p.leap; $("sjY").value = p.y; $("sjM").value = p.m; $("sjD").value = p.d; $("sjH").value = p.h ?? ""; $("sjMi").value = p.mi ?? "0";
 }
-try { const p = JSON.parse(localStorage.getItem("lottoSaju") || "null"); if (p) { fillForm(p); applyProfile(p, false); } } catch {}
+try { const p = JSON.parse(localStorage.getItem("lottoSaju") || "null"); if (p) { fillForm(p); LUNAR.then(() => { if (!saju) applyProfile(p, false); }); } } catch {} // 기다리는 사이 다른 사람을 골랐으면 그대로 둠
 
 // 유명인·내 목록: 누르면 폼에 채우고 바로 저장 (기존 입력 방식은 그대로)
 const RICH = window.LOTTO_RICH && (window.LOTTO_RICH.ver === undefined || window.LOTTO_RICH.ver === 1)
@@ -633,7 +634,7 @@ let myList = [];
 try { myList = JSON.parse(localStorage.getItem("lottoSajuList") || "[]"); } catch {}
 const saveList = () => { try { localStorage.setItem("lottoSajuList", JSON.stringify(myList)); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-function pickPreset(p) { fillForm(p); applyProfile(p, true); markChip(); showQuick(p); }
+async function pickPreset(p) { fillForm(p); await lunarWait(); applyProfile(p, true); markChip(); showQuick(p); }
 // 이름을 누른 바로 아래에서 게임 수만 고르고 [받기] → 사주 맞춤 배분 + 번호 뽑기 + 결과 표시
 function showQuick(p) {
   const q = $("celebQuick");
@@ -697,7 +698,8 @@ function renderPresets() {
   document.querySelectorAll("#myList .del").forEach(el => el.onclick = () => { myList.splice(+el.dataset.i, 1); saveList(); renderPresets(); });
   markChip();
 }
-$("addMine").onclick = () => {
+$("addMine").onclick = async () => {
+  await lunarWait();
   const p = readForm();
   if (!p.y || !p.m || !p.d) { $("sjMsg").textContent = "생년월일을 먼저 입력하세요."; return; }
   if (!p.name) { $("sjMsg").textContent = "목록에 넣으려면 이름을 입력하세요."; $("sjName").focus(); return; }
@@ -720,7 +722,7 @@ $("importMine").onclick = () => $("restoreMine").click();
 $("restoreMine").onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
-  r.onload = () => {
+  r.onload = async () => { await lunarWait();
     try {
       const d = JSON.parse(r.result), items = Array.isArray(d) ? d : d.list;
       if (!Array.isArray(items)) throw new Error("로분소 목록 파일이 아닙니다");
@@ -745,4 +747,4 @@ $("restoreMine").onchange = e => {
 
 if (dl) renderDL();
 // 이번 주 유명인 운세 순위는 화면을 먼저 띄운 뒤 남는 시간에 준비 (유명인 52명 사주 계산이 첫 화면을 늦추지 않게)
-if (window.requestIdleCallback) requestIdleCallback(() => renderCelebRank(), { timeout: 2000 }); else setTimeout(renderCelebRank, 300);
+LUNAR.then(() => { if (window.requestIdleCallback) requestIdleCallback(() => renderCelebRank(), { timeout: 2000 }); else setTimeout(renderCelebRank, 300); });

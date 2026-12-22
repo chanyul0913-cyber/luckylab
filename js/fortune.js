@@ -92,8 +92,8 @@ function celebScore(c, draw) { // c: {cnt, dmGan, dmJi}, draw: dayGZ 결과 → 
 let celebData;
 function celebList() { // CELEBS(유명인·세계 부자 TOP10) 사주의 일간·일지·오행 개수를 한 번만 계산해 캐시 (이름 중복 제거)
   if (celebData !== undefined) return celebData;
-  celebData = [];
-  if (window.Solar && window.Lunar) {
+  if (!window.Solar || !window.Lunar) return []; // 아직 못 받았으면 저장하지 않고 다음에 다시
+  {
     const seen = new Set();
     celebData = CELEBS.map(c => { try {
       // 태어난 시간 모름 → 정오 기준 년·월·일 3기둥만 (calcSaju와 결과 같음, 추첨일 가중치 등 안 쓰는 계산을 빼 약 2배 빠름)
@@ -117,7 +117,8 @@ function celebBlendAt(date) { // 유명인 전원을 그 날짜 운세 점수로
 }
 function celebPlan() { // 이번 추첨일(토요일) 기준 운세 순위 — 같은 주면 순위는 같고, 번호는 누를 때마다 새로 뽑음
   if (celebCache !== undefined) return celebCache;
-  return celebCache = window.Solar ? celebBlendAt(drawDate) : null;
+  if (!window.Solar) return null;
+  return celebCache = celebBlendAt(drawDate);
 }
 let celebCache;
 const gzK = x => GAN_K[x.gan] + JI_K[x.ji];

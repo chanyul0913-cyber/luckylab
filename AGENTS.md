@@ -14,7 +14,7 @@
 3. 수정 후 **로컬 확인**: 폴더에서 `python -m http.server 8790` → 브라우저 http://localhost:8790 (8765는 사용자 PC의 다른 프로그램이 써서 2026-11-14부터 8790) → 개발자 콘솔에서 `await selfTest()` → `ok: true`(problems 비어 있음)여야 함. 콘솔 빨간 오류도 없어야 함.
 4. 동작을 바꿨으면 **화면 설명도 같이** 고친다: 전략 설명(`STRATS[키][1]`), 사용 설명서(`#guide` — 장마다 `<details class="gs">`로 접힘. 새 기능은 해당 장에 꼭 추가), 그림 사용법(`#pics`), 이 파일.
 5. 커밋은 작게, 한국어로 무엇을 왜 바꿨는지. 커밋 끝에 쓴 도구 표시(예: `Co-Authored-By: ...`)는 도구별 관례대로.
-6. push 후 Actions 실행 성공 확인(`gh run list -R chanyul0913-cyber/luckylab`), 공개 주소에 반영됐는지 확인. 공개 페이지는 GitHub Pages 캐시로 최대 10분 늦게 보일 수 있다.
+6. **Actions가 '공개 전 화면 자동 점검'에서 실패하면 새 화면이 공개되지 않은 것** — 기록의 `::error::` 줄에 이유가 나온다. 점검을 끄지 말고 원인을 고친다. push 후 Actions 실행 성공 확인(`gh run list -R chanyul0913-cyber/luckylab`), 공개 주소에 반영됐는지 확인. 공개 페이지는 GitHub Pages 캐시로 최대 10분 늦게 보일 수 있다.
 
 ## zcode 작업 규칙 (2026-11-11 사용자 지시 — 2026-11-28부터 다시 적용)
 1. **작업 시작 시 이 파일(AGENTS.md)을 항상 먼저 읽고** 위 체크리스트·구조 약속대로 작업한다.
@@ -40,12 +40,13 @@
 | `og.png` | 카톡 등으로 주소를 공유할 때 보이는 그림(1200×630, 2026-12-22). 모든 페이지가 함께 씀 | 거의 안 고침 |
 | `make_pages.py` | 부가 페이지 생성기(2026-11-29). 배포 때 `python make_pages.py _site 실행번호`로 `report/회차.html`(1회~최신 회차별 분석 리포트), `report/index.html`, `stats.html`(통계 대시보드: 기간 선택 출현 그래프·번호별 상세표(제목 눌러 정렬, 미출현·평균·최장 간격)·구간·끝수·고저 실제 vs 이론. 그래프 눈금 글자는 그림 밖 HTML `.svx`), `tools.html`(분석 도구, 코드는 `js/tools.js`), `404.html`(없는 주소 안내 — `<base href="/luckylab/">`가 들어 있어 도메인을 옮기면 같이 고침), `about.html`·`method.html`·`terms.html`·`privacy.html`(소개·방법론·약관·개인정보처리방침), `sitemap.xml`을 만든다. **결과물은 커밋하지 않음(.gitignore)** — 내 PC 미리 보기는 `python -I -X utf8 make_pages.py .`. 머리글·바닥글 틀은 `page()`·`footer()` 한 곳. 첫 화면 바닥글 링크(index.html)와 맞춰 둘 것. 전략 개수·제외 규칙·백테스트 방식·갱신 시간을 바꾸면 `method.html` 본문도 고친다. 약관·개인정보 내용을 바꾸면 `TODAY_RULES`(시행일)도 바꾼다 | 예 |
 | `sitemap.xml` | **make_pages.py가 자동 생성**(전 페이지 포함). 구글 서치 콘솔·네이버 서치어드바이저에 `https://chanyul0913-cyber.github.io/luckylab/sitemap.xml`로 제출. `robots.txt`는 주소 맨 앞(도메인 뿌리)에만 효력이 있어 `/luckylab/` 아래에선 의미가 없으므로 만들지 않음 — 도메인을 옮기면 그때 추가하고 `make_pages.py`의 `SITE`도 바꿈 | 아니오 |
+| `check_site.mjs` | **공개 전 자동 점검**(2026-12-22). 배포 때 `_site`를 진짜 크롬으로 열어 첫 화면 `selfTest()`·번호 뽑기 버튼, `toolsTest()`, 통계·최신 리포트·방법론 화면, 없는 파일, 휴대폰 폭 넘침을 확인하고 두 번 다 실패하면 배포를 멈춤(지금 공개된 화면은 그대로). 브라우저가 안 켜지는 등 점검 도구 문제는 경고만. 내 PC: `node check_site.mjs . "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"`(먼저 `make_pages.py .` 실행). 새 페이지를 만들면 `PAGES`에 추가 | 예 |
 | `sw.js` | 서비스 워커: 홈 화면 추가·오프라인. **저장 공간(Cache Storage)은 같은 github.io 주소의 다른 사이트(예: hanyeon)와 함께 쓰므로 옛 캐시는 `robunso-`로 시작하는 것만 지운다.** localStorage도 함께 쓰니 키 이름은 `lotto…`로 시작하게. 화면·데이터 파일은 주소의 `?v=배포번호`가 저장본과 같으면 저장본을 바로 쓰고(재방문 속도), 다르면 네트워크에서 받아 갱신이 자동 반영된다(2026-12-02). 이 판단은 index.html의 `?v=` 치환에 기대므로 그 치환을 없애면 sw.js도 고친다. 페이지 이동(리포트 등)은 매번 서버에 새 버전인지 물어보고(`cache: "no-cache"`, 2026-12-05: 배포 직후 옛 페이지가 보이던 문제) 페이지마다 자기 주소로 저장하고, 오프라인이면 그 페이지 → 없으면 첫 화면. **화면 파일 구조를 바꿨으면 `VER`을 1 올려** 옛 캐시를 비운다 | 예 (신중히) |
 | `.claude/launch.json` | Claude 미리보기용 로컬 서버 설정 (git 제외) | — |
 
 ## 자동 갱신·배포 (GitHub Actions `update.yml`)
 - 실행: push할 때, 토 20:45~21:50 10분마다(2026-11-28 사용자 요청: 발표되면 바로 반영), 토 23:30, 일·월 10:00, 매일 09:00(KST), 수동 실행(`force_dl` 체크 시 딥러닝 강제 재학습). 토요일 10분 간격 실행(`FAST`)은 `data.js`가 안 바뀌면 `chk` 단계에서 멈추고 배포하지 않는다(빈 배포·커밋 방지). GitHub 예약 실행 자체가 몇~십몇 분 늦을 수 있어 '발표 즉시'는 보장 못 함 — 급하면 수동 실행.
-- 순서: `fetch_lotto.py` → `fetch_rich.py` → `dl_train.py --check`(PyTorch 없이 학습 필요 여부 판단: 새 회차·기록 부족·`HVER` 변경·dl.js에 `cal` 없음) → 필요하면 PyTorch 설치 후 `dl_train.py` → 데이터 바뀌면 봇이 커밋·push → `_site/` 만들어 Pages 배포.
+- 순서: `fetch_lotto.py` → `fetch_rich.py` → `dl_train.py --check`(PyTorch 없이 학습 필요 여부 판단: 새 회차·기록 부족·`HVER` 변경·dl.js에 `cal` 없음) → 필요하면 PyTorch 설치 후 `dl_train.py` → 데이터 바뀌면 봇이 커밋·push → `_site/` 만들기 → `check_site.mjs` 점검 → Pages 배포.
 - 배포 때 `index.html`을 자동 치환한다. **이 두 표식을 지우거나 이름을 바꾸면 안 됨**:
   - 내 사이트 파일을 부르는 `src="….js"`, `href="….css"`(data·dl·rich·js/*·style.css) → `?v=실행번호`가 붙음 (브라우저 캐시로 옛 파일이 섞이는 것 방지). 새 js·css 파일을 만들면 `update.yml`의 `cp`와 `sw.js`의 `CORE`에도 넣는다
   - `const APP_VER = "__APP_VER__";` → index.html·style.css·js/·data.js·dl.js 내용의 해시로 바뀌고 `version.json`도 생성(포브스 순위만 바뀐 날은 띠 안 뜸) → 열어 둔 화면에 "🔄 새 버전이 나왔어요" 띠 표시

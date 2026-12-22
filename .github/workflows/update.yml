@@ -82,6 +82,9 @@ jobs:
           sed -i "s/__APP_VER__/$V/" _site/index.html
           echo "{\"v\":\"$V\"}" > _site/version.json
           grep -c "APP_VER = \"$V\"" _site/index.html
+      - name: 공개 전 화면 자동 점검 (고장 나 있으면 여기서 멈추고 지금 공개된 화면을 그대로 둠)
+        if: steps.chk.outputs.go == 'true'
+        run: node check_site.mjs _site google-chrome
       - uses: actions/upload-pages-artifact@v5
         if: steps.chk.outputs.go == 'true'
         with:

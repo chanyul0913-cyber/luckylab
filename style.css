@@ -301,9 +301,9 @@ dialog.sheet:not([open]){display:none}
 .arrow{font-size:20px;color:var(--muted);line-height:1}
 .cap{font-size:16px;line-height:1.6;margin:14px 0 0}
 .picsNav{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 14px;border-top:1px solid var(--line)}
-#picsDots{display:flex;gap:6px}
-#picsDots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
-#picsDots i.on{background:var(--accent)}
+#picsGo{flex:0 1 170px;min-width:0;font-size:13px}
+.picsNav{gap:8px}.picsNav button{flex:none}
+.phone .row{flex-wrap:nowrap;font-size:14px}
 .fold summary{cursor:pointer;list-style:none;font-size:16px;line-height:1.5}
 .fold summary::-webkit-details-marker{display:none}
 .fold .foldSum{display:block;margin-top:6px;font-size:14px;color:var(--good)}

@@ -713,18 +713,19 @@ $("qCeleb").onclick = () => { const c = $("celebs"); c.scrollIntoView({ behavior
 
 // 그림 사용법: 옆으로 밀어 넘기는 슬라이드
 const slides = $("slides"), nSlides = slides.children.length;
-$("picsDots").innerHTML = "<i></i>".repeat(nSlides);
+$("picsGo").innerHTML = [...slides.children].map((s, i) => `<option value="${i}">${i + 1}/${nSlides} ${s.querySelector(".step").textContent}</option>`).join("");
 const curSlide = () => Math.round(slides.scrollLeft / slides.clientWidth);
 const goSlide = i => { slides.scrollTo({ left: Math.max(0, Math.min(nSlides - 1, i)) * slides.clientWidth, behavior: "smooth" }); setTimeout(syncDots, 450); };
 function syncDots() {
   const i = curSlide();
-  [...$("picsDots").children].forEach((d, k) => d.classList.toggle("on", k === i));
+  $("picsGo").value = i;
   $("picsPrev").disabled = i === 0;
   $("picsNext").textContent = i === nSlides - 1 ? "닫기" : "다음 ▶";
 }
 slides.addEventListener("scroll", syncDots);
 $("picsPrev").onclick = () => goSlide(curSlide() - 1);
 $("picsNext").onclick = () => curSlide() === nSlides - 1 ? $("pics").close() : goSlide(curSlide() + 1);
+$("picsGo").onchange = () => { slides.scrollLeft = $("picsGo").value * slides.clientWidth; };
 $("picsClose").onclick = () => $("pics").close();
 $("qPics").onclick = () => { $("pics").showModal(); slides.scrollLeft = 0; syncDots(); };
 function markChip() {
